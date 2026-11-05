@@ -18,11 +18,15 @@ const { registerRefresh } = useRouteRefresh()
 
 const UBadge = resolveComponent("UBadge");
 const UButton = resolveComponent("UButton");
+const UInput = resolveComponent("UInput");
 
 const items = ref<any[]>([]);
 const searchName = ref("");
 const searchStatus = ref("all");
 const searchCategory = ref("all");
+
+const qtyDraft = ref<Record<number, string>>({});
+const qtySaving = ref<Record<number, boolean>>({});
 
 const {
   page,
@@ -101,21 +105,46 @@ const columns: TableColumn<Inventory>[] = [
     accessorKey: "quantity",
     header: "Quantity",
     cell: ({ row }) => {
-      const qty = row.getValue("quantity") as number;
-      return h("div", { class: "flex items-center gap-1 " }, [
+      const item = row.original as Inventory;
+      const id = item.id;
+      const draft = qtyDraft.value[id];
+      const display = draft !== undefined ? draft : String(item.quantity ?? 0);
+      const saving = !!qtySaving.value[id];
+
+      return h("div", { class: "flex items-center gap-1" }, [
         h(UButton, {
           size: "xs",
           variant: "ghost",
           class: "p-0 w-6 h-6 flex items-center justify-center",
-          disabled: qty <= 0,
-          onClick: () => adjustQuantity(row.original, -1),
+          disabled: (item.quantity ?? 0) <= 0 || saving,
+          onClick: () => adjustQuantity(item, -1),
         }, () => h("span", { class: "text-lg leading-none" }, "−")),
-        h("span", { class: "w-12 text-center" }, qty),
+        h(UInput, {
+          type: "number",
+          min: 0,
+          size: "xs",
+          class: "w-16",
+          modelValue: display,
+          disabled: saving,
+          "onUpdate:modelValue": (v: string | number) => {
+            qtyDraft.value[id] = String(v ?? "");
+          },
+          onKeydown: (e: KeyboardEvent) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commitQuantity(item);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              delete qtyDraft.value[id];
+            }
+          },
+        }),
         h(UButton, {
           size: "xs",
           variant: "ghost",
           class: "p-0 w-6 h-6 flex items-center justify-center",
-          onClick: () => adjustQuantity(row.original, 1),
+          disabled: saving,
+          onClick: () => adjustQuantity(item, 1),
         }, () => h("span", { class: "text-lg leading-none" }, "+")),
       ]);
     },
@@ -300,12 +329,14 @@ async function remove(row: any) {
 }
 
 async function adjustQuantity(row: any, delta: number) {
+  delete qtyDraft.value[row.id];
   const newQuantity = row.quantity + delta;
   if (newQuantity < 0) return;
 
   const endpoint = delta > 0 ? "add-stock" : "deduct-stock";
   const quantity = Math.abs(delta);
 
+  qtySaving.value[row.id] = true;
   try {
     await apiFetch(`/v1/inventory/items/${row.id}/${endpoint}`, {
       method: "POST",
@@ -314,13 +345,60 @@ async function adjustQuantity(row: any, delta: number) {
       parseJson: true,
     });
     toast.add({ title: `Quantity ${delta > 0 ? "increased" : "decreased"}`, color: "success" });
-    refresh();
+    await refresh();
   } catch (e: any) {
     toast.add({
       title: `Failed to ${delta > 0 ? "add" : "deduct"} stock`,
       description: e.message ?? "Please try again.",
       color: "error",
     });
+  } finally {
+    qtySaving.value[row.id] = false;
+  }
+}
+
+async function commitQuantity(row: any) {
+  const id = row.id;
+  const draft = qtyDraft.value[id];
+  if (draft === undefined) return;
+
+  const parsed = Number(draft);
+  if (!Number.isFinite(parsed) || parsed < 0 || !Number.isInteger(parsed)) {
+    delete qtyDraft.value[id];
+    toast.add({ title: "Quantity must be a whole number (0 or more)", color: "warning" });
+    return;
+  }
+
+  const newQty = parsed;
+  const current = Number(row.quantity ?? 0);
+  if (newQty === current) {
+    delete qtyDraft.value[id];
+    return;
+  }
+
+  const delta = newQty - current;
+  const endpoint = delta > 0 ? "add-stock" : "deduct-stock";
+  const quantity = Math.abs(delta);
+
+  qtySaving.value[id] = true;
+  try {
+    await apiFetch(`/v1/inventory/items/${id}/${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quantity }),
+      parseJson: true,
+    });
+    delete qtyDraft.value[id];
+    toast.add({ title: "Quantity updated", color: "success" });
+    await refresh();
+  } catch (e: any) {
+    toast.add({
+      title: "Failed to update quantity",
+      description: e.message ?? "Please try again.",
+      color: "error",
+    });
+  } finally {
+    qtySaving.value[id] = false;
   }
 }
 </script>
