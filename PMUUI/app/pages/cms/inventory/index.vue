@@ -12,20 +12,20 @@ definePageMeta({
 });
 
 const { can } = usePermissions();
-const { registerRefresh } = useRouteRefresh()
+const { registerRefresh } = useRouteRefresh();
 
 const UBadge = resolveComponent("UBadge");
 
 const statusColor = {
   available: "success" as const,
-  low_stock: "error" as const,
+  low_stock: "warning" as const,
   damaged: "error" as const,
   inactive: "neutral" as const,
 };
 
 const items = ref<any[]>([]);
 const priceModal = ref(false);
-const priceForm = ref({ id: 0, item_name: '', price: 0 });
+const priceForm = ref({ id: 0, item_name: "", price: 0 });
 const viewModal = ref(false);
 const viewItem = ref<any>(null);
 const {
@@ -41,14 +41,17 @@ const {
   refresh,
 } = useTablePagination(null, 10, {
   fetchData: async (page, pageSize) => {
-    const result = await apiFetch(`/v1/inventory/items?page=${page}&per_page=${pageSize}`, { parseJson: true })
-    return { data: result.data, total: result.meta.total }
+    const result = await apiFetch(
+      `/v1/inventory/items?page=${page}&per_page=${pageSize}`,
+      { parseJson: true },
+    );
+    return { data: result.data, total: result.meta.total };
   },
-})
+});
 
 onMounted(() => {
-  registerRefresh(refresh)
-})
+  registerRefresh(refresh);
+});
 
 type Inventory = {
   id: number;
@@ -119,7 +122,9 @@ const columns: TableColumn<Inventory>[] = [
     header: "Price",
     cell: ({ row }) => {
       const value = row.getValue("price") as number;
-      return value !== null && value !== undefined ? `₱${value.toFixed(2)}` : "₱0.00";
+      return value !== null && value !== undefined
+        ? `₱${value.toFixed(2)}`
+        : "₱0.00";
     },
   },
   {
@@ -164,14 +169,17 @@ function openPriceModal(row: any) {
 async function savePrice() {
   await apiFetch(`/v1/inventory/items/${priceForm.value.id}/price`, {
     method: "PUT",
-    headers: { 'Content-Type': 'application/json' },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ price: priceForm.value.price }),
     parseJson: true,
     throwOnError: true,
   });
   priceModal.value = false;
   // Refresh the table data
-  const result = await apiFetch(`/v1/inventory/items?page=${page.value}&per_page=${pageSizeNumber.value}`, { parseJson: true });
+  const result = await apiFetch(
+    `/v1/inventory/items?page=${page.value}&per_page=${pageSizeNumber.value}`,
+    { parseJson: true },
+  );
   data.value = result.data;
 }
 
@@ -194,48 +202,36 @@ function openView(row: any) {
       </UButton>
     </div>
 
-    <UTable
-      :data="data"
-      :columns="columns"
-      :loading="loading"
-    >
+    <UTable :data="data" :columns="columns" :loading="loading">
       <template #action-cell="{ row }">
-        <UButton
-          size="xs"
-          @click.stop="openView(row)"
-          icon="i-lucide-eye"
-        ></UButton>
-        <!-- <UButton
-          v-if="can('edit inventory')"
-          size="xs"
-          :to="`/inventory/inventory-list/edit/${row.original.id}`"
-          icon="i-lucide-edit"
-        ></UButton> -->
-        <UButton
-          size="xs"
-          v-if="can('view inventory')"
-          @click.stop="openPriceModal(row)"
-          icon="i-lucide-philippine-peso"
-        ></UButton>
-        <UButton
-          v-if="can('delete inventory')"
-          size="xs"
-          color="error"
-          variant="ghost"
-          @click="remove(row)"
-          icon="i-lucide-trash"
-        ></UButton>
+        <div class="flex gap-2">
+          <UButton
+            size="xs"
+            @click.stop="openView(row)"
+            icon="i-lucide-eye"
+          ></UButton>
+          <UButton
+            size="xs"
+            v-if="can('view inventory')"
+            @click.stop="openPriceModal(row)"
+            icon="i-lucide-philippine-peso"
+          ></UButton>
+          <UButton
+            v-if="can('delete inventory')"
+            size="xs"
+            color="error"
+            variant="ghost"
+            @click="remove(row)"
+            icon="i-lucide-trash"
+          ></UButton>
+        </div>
       </template>
     </UTable>
 
     <div class="flex items-center justify-between mt-4">
       <div class="flex items-center gap-2">
         <span class="text-sm text-slate-500">Rows per page:</span>
-        <USelect
-          v-model="pageSize"
-          :items="[5, 10, 20, 30, 50]"
-          class="w-20"
-        />
+        <USelect v-model="pageSize" :items="[5, 10, 20, 30, 50]" class="w-20" />
       </div>
       <div class="flex items-center gap-2">
         <span class="text-sm text-slate-500">Go to page:</span>
@@ -260,7 +256,9 @@ function openView(row: any) {
   <UModal v-model:open="priceModal" title="Update Price">
     <template #body>
       <div class="space-y-4">
-        <p class="text-sm text-slate-500">Item: <strong>{{ priceForm.item_name }}</strong></p>
+        <p class="text-sm text-slate-500">
+          Item: <strong>{{ priceForm.item_name }}</strong>
+        </p>
         <UFormField label="Price">
           <UInput
             type="number"
@@ -304,19 +302,42 @@ function openView(row: any) {
             <UInput type="number" :value="viewItem.reorder_quantity" disabled />
           </UFormField>
           <UFormField label="Avg Daily Usage">
-            <UInput type="number" step="0.01" :value="viewItem.average_daily_usage" disabled />
+            <UInput
+              type="number"
+              step="0.01"
+              :value="viewItem.average_daily_usage"
+              disabled
+            />
           </UFormField>
           <UFormField label="Price">
-            <UInput :value="viewItem.price !== null && viewItem.price !== undefined ? `₱${viewItem.price.toFixed(2)}` : '₱0.00'" disabled />
+            <UInput
+              :value="
+                viewItem.price !== null && viewItem.price !== undefined
+                  ? `₱${viewItem.price.toFixed(2)}`
+                  : '₱0.00'
+              "
+              disabled
+            />
           </UFormField>
           <UFormField label="Status">
             <UInput :value="viewItem.status" disabled />
           </UFormField>
           <UFormField label="Stock Status">
-            <UInput :value="viewItem.stock_status?.replace(/_/g, ' ')" disabled />
+            <UInput
+              :value="viewItem.stock_status?.replace(/_/g, ' ')"
+              disabled
+            />
           </UFormField>
           <UFormField label="Days Remaining">
-            <UInput :value="viewItem.days_remaining !== null && viewItem.days_remaining !== undefined ? viewItem.days_remaining.toFixed(1) : 'N/A'" disabled />
+            <UInput
+              :value="
+                viewItem.days_remaining !== null &&
+                viewItem.days_remaining !== undefined
+                  ? viewItem.days_remaining.toFixed(1)
+                  : 'N/A'
+              "
+              disabled
+            />
           </UFormField>
         </div>
       </div>

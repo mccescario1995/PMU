@@ -5,9 +5,9 @@
         <p class="text-sm text-gray-500">{{ label }}</p>
         <h2 class="text-3xl font-bold mt-1">{{ value }}</h2>
       </div>
-      <div class="size-12 flex items-center justify-center rounded-full bg-gray-50">
+      <!-- <div class="size-12 flex items-center justify-center rounded-full bg-gray-50">
         <UIcon :name="icon" class="size-6" :class="color" />
-      </div>
+      </div> -->
     </div>
   </UCard>
 </template>
