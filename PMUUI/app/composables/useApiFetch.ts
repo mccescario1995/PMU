@@ -54,6 +54,7 @@ export async function apiFetch<T = any>(
   const execute = (token?: string | null) =>
     fetch(`${baseURL}${input}`, {
       ...fetchInit,
+      credentials: "include",
       headers: buildHeaders(token),
       signal: controller.signal,
     });
@@ -89,6 +90,13 @@ export async function apiFetch<T = any>(
     throw new Error("Unauthorized");
   }
 
+  // fetch with redirect: "manual" does not follow 3xx responses.
+  // Treat 3xx (e.g. 302 to /login or /profile) as an auth/session error
+  // instead of parsing the redirect target's HTML as JSON.
+  if (response.status >= 300 && response.status < 400) {
+    throw new Error("Session expired. Please log in again.");
+  }
+
   return handleResponse<T>(response, { parseJson, throwOnError });
 }
 
@@ -118,6 +126,14 @@ async function handleResponse<T>(
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      const text = await response.text();
+      throw new Error(
+        `Expected JSON response but received ${contentType || "no content-type"}: ${text.slice(0, 200)}`,
+      );
     }
 
     return (await response.json()) as T;

@@ -77,14 +77,14 @@ function goToForgotPassword() {
             <p class="text-xs text-slate-500">Update your account password (requires current password).</p>
           </template>
         </UFormField>
-        <UFormField label="Forgot Password" class="mb-3">
+        <!-- <UFormField label="Forgot Password" class="mb-3">
           <UButton variant="outline" color="neutral" @click="goToForgotPassword">
             Request Reset Link
           </UButton>
           <template #hint>
             <p class="text-xs text-slate-500">Receive a password reset link via email.</p>
           </template>
-        </UFormField>
+        </UFormField> -->
       </UCard>
 
       <UButton type="submit" :loading="saving"> Save Changes </UButton>

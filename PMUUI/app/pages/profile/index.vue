@@ -161,6 +161,19 @@ async function handleProfilePictureUpload() {
 
     const file = input.files[0];
     if (!file) return;
+
+    // Client-side size validation (matches backend max: 2048 KB)
+    const maxSizeBytes = 2 * 1024 * 1024;
+    if (file.size > maxSizeBytes) {
+        toast.add({
+            title: "File too large",
+            description: `Please choose an image smaller than 2 MB (selected: ${(file.size / (1024 * 1024)).toFixed(2)} MB).`,
+            color: "error",
+        });
+        input.value = "";
+        return;
+    }
+
     const formData = new FormData();
     formData.append("profile_picture", file);
 
@@ -184,9 +197,12 @@ async function handleProfilePictureUpload() {
             color: "success",
         });
     } catch (err: any) {
+        const isSessionError = /session expired|unauthorized/i.test(err?.message || "");
         toast.add({
-            title: "Upload failed",
-            description: err?.body?.message || err?.message || "Failed to upload profile picture.",
+            title: isSessionError ? "Session expired" : "Upload failed",
+            description: isSessionError
+                ? "Please log in again to update your profile picture."
+                : err?.body?.message || err?.message || "Failed to upload profile picture.",
             color: "error",
         });
     } finally {
