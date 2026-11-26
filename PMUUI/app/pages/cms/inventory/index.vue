@@ -21,6 +21,7 @@ const statusColor = {
   low_stock: "warning" as const,
   damaged: "error" as const,
   inactive: "neutral" as const,
+  out_of_stock: "error" as const,
 };
 
 const items = ref<any[]>([]);

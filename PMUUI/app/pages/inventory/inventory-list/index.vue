@@ -85,6 +85,7 @@ const statusColor = {
   available: "success" as const,
   low_stock: "warning" as const,
   damaged: "error" as const,
+  out_of_stock: "error" as const,
 };
 
 const LEAD_TIME_DAYS = 7;

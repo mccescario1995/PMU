@@ -20,9 +20,11 @@ class InventoryItemResource extends JsonResource
             'average_daily_usage' => (float) $this->average_daily_usage,
             'price' => (float) $this->price,
             'status' => $this->status,
-            'stock_status' => $this->status === 'damaged'
-                ? 'damaged'
-                : ($this->quantity <= $this->minimum_stock ? 'low_stock' : 'available'),
+            'stock_status' => $this->quantity === 0
+                ? 'out_of_stock'
+                : ($this->status === 'damaged'
+                    ? 'damaged'
+                    : ($this->quantity <= $this->minimum_stock ? 'low_stock' : 'available')),
             'days_remaining' => $this->average_daily_usage > 0
                 ? (float) ($this->quantity / $this->average_daily_usage)
                 : null,

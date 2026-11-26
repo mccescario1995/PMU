@@ -22,7 +22,7 @@ class InventoryPlanningController extends Controller
             return [
                 'total_items' => $group->count(),
                 'total_quantity' => $group->sum('quantity'),
-                'low_stock_count' => $group->filter(fn($item) => $item->quantity <= $item->minimum_stock || $item->status === 'damaged')->count(),
+                'low_stock_count' => $group->filter(fn($item) => $item->quantity > 0 && $item->quantity <= $item->minimum_stock || $item->status === 'damaged')->count(),
             ];
         });
 
@@ -52,7 +52,7 @@ class InventoryPlanningController extends Controller
                 'total_items' => $items->count(),
                 'total_quantity' => (int) $inventoryValue,
                 'by_category_type' => $byCategoryType,
-                'low_stock_items' => $items->filter(fn($item) => $item->quantity <= $item->minimum_stock || $item->status === 'damaged')->count(),
+                'low_stock_items' => $items->filter(fn($item) => $item->quantity > 0 && $item->quantity <= $item->minimum_stock || $item->status === 'damaged')->count(),
             ],
             'recommended_stock' => $recommendedStock,
             'budget_guidance' => $this->generateBudgetGuidance($items, $forecasts),
@@ -64,7 +64,7 @@ class InventoryPlanningController extends Controller
         $items = InventoryItem::orderBy('category')->orderBy('item_name')->get();
         $forecasts = RevenueForecastSamira::orderBy('forecast_date')->get();
 
-        $lowStockItems = $items->filter(fn($item) => $item->quantity <= $item->minimum_stock || $item->status === 'damaged');
+        $lowStockItems = $items->filter(fn($item) => $item->quantity > 0 && $item->quantity <= $item->minimum_stock || $item->status === 'damaged');
 
         $forecastByMonth = [];
         foreach ($forecasts as $f) {

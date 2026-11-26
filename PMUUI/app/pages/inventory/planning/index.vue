@@ -234,10 +234,12 @@ const statusColor: Record<string, string> = {
   low_stock: 'error',
   damaged: 'error',
   inactive: 'neutral',
+  out_of_stock: 'error',
 }
 
 // Helper functions for computed stock status
 const computeStockStatus = (item: any): string => {
+  if (item.quantity === 0) return 'out_of_stock'
   if (item.status === 'damaged') return 'damaged'
   return item.quantity <= (item.minimum_stock ?? 0) ? 'low_stock' : 'available'
 }
@@ -445,7 +447,7 @@ const columns = computed(() => {
               <p class="text-sm font-medium">{{ item.item_name }}</p>
               <p class="text-xs text-slate-500 capitalize">{{ item.category_type || item.category }} • {{ item.category }}</p>
             </div>
-            <UBadge :color="computeStockStatus(item) === 'damaged' ? 'error' : 'warning'" variant="subtle">
+            <UBadge :color="computeStockStatus(item) === 'out_of_stock' || computeStockStatus(item) === 'damaged' ? 'error' : 'warning'" variant="subtle">
               {{ item.current_quantity ?? item.quantity }} left
             </UBadge>
           </div>

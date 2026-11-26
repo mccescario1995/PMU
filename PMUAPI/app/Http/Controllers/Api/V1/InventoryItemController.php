@@ -166,7 +166,7 @@ class InventoryItemController extends Controller
 
         $item->decrement('quantity', $data['quantity']);
 
-        $status = $item->quantity <= 0 ? 'damaged' : 'available';
+        $status = $item->quantity === 0 ? 'out_of_stock' : 'available';
         $item->update(['status' => $status]);
 
         if (isset($data['minimum_stock'])) {
