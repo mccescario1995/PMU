@@ -168,7 +168,7 @@ function openPriceModal(row: any) {
 
 async function savePrice() {
   await apiFetch(`/v1/inventory/items/${priceForm.value.id}/price`, {
-    method: "PUT",
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ price: priceForm.value.price }),
     parseJson: true,

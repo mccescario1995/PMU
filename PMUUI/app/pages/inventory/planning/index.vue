@@ -40,17 +40,30 @@ const showEditModal = ref(false)
 const editingItem = ref<any>(null)
 const saving = ref(false)
 
+const LEAD_TIME_DAYS = 7;
+const SAFETY_STOCK = 5;
+
+function computeMinStock(usage: number): number {
+  if (!usage || usage <= 0) return 0;
+  return Math.ceil(usage * LEAD_TIME_DAYS) + SAFETY_STOCK;
+}
+
 const editForm = reactive({
   id: 0,
   item_name: '',
   recommended_min: 0,
-})
+  average_daily_usage: 0,
+});
+
+const autoRecommendedMin = computed(() => computeMinStock(editForm.average_daily_usage));
 
 async function openEdit(row: any) {
   editingItem.value = row
   editForm.id = row.item_id ?? row.id
   editForm.item_name = row.item_name
   editForm.recommended_min = row.recommended_min ?? row.minimum_stock ?? 0
+  editForm.average_daily_usage = row.average_daily_usage ?? 0
+  editForm.recommended_min = autoRecommendedMin.value
   showEditModal.value = true
 }
 
@@ -59,8 +72,9 @@ async function saveEdit() {
   if (!editingItem.value) return
   saving.value = true
   try {
+    editForm.recommended_min = autoRecommendedMin.value
     await apiFetch(`/v1/inventory/planning/items/${editForm.id}/minimum-stock`, {
-      method: 'PUT',
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: editForm.id , minimum_stock: editForm.recommended_min }),
       parseJson: true,
@@ -464,9 +478,11 @@ const columns = computed(() => {
       <template #body>
         <div class="space-y-4">
           <p class="text-sm text-slate-500">Item: <span class="font-medium">{{ editForm.item_name }}</span></p>
-          <UFormField label="Minimum Stock (Recommended Min)" class="mb-3">
-            <UInput type="number" v-model="editForm.recommended_min" class="w-full" min="0" />
+          <p class="text-sm text-slate-500">Avg Daily Usage: {{ editForm.average_daily_usage }}</p>
+          <UFormField label="Minimum Stock (Recommended Min - Auto-Calculated)" class="mb-3">
+            <UInput type="number" v-model="editForm.recommended_min" :disabled="true" class="w-full" min="0" />
           </UFormField>
+          <p class="text-xs text-slate-500 mt-1">Min Stock = ceil(Avg Daily Usage × 7 days) + 5 safety stock</p>
         </div>
       </template>
       <template #footer>

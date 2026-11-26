@@ -50,6 +50,8 @@ class InventoryItemController extends Controller
             'average_daily_usage' => 'nullable|numeric|min:0',
         ]);
 
+        $data['minimum_stock'] = $this->calculateMinStock($data);
+
         $item = InventoryItem::create($data);
 
         $this->logAudit('create', 'inventory_items', $item->id, null, $this->modelToArray($item, ['item_name', 'category', 'category_type', 'quantity', 'unit', 'status', 'minimum_stock', 'reorder_quantity', 'average_daily_usage']));
@@ -76,6 +78,8 @@ class InventoryItemController extends Controller
             'average_daily_usage' => 'nullable|numeric|min:0',
         ]);
 
+        $data['minimum_stock'] = $this->calculateMinStock($data, $item);
+
         $oldValues = $this->modelToArray($item, ['item_name', 'category', 'category_type', 'quantity', 'unit', 'status', 'minimum_stock', 'reorder_quantity', 'average_daily_usage']);
 
         $item->update($data);
@@ -92,6 +96,20 @@ class InventoryItemController extends Controller
         $item->delete();
 
         return response()->noContent();
+    }
+
+    private function calculateMinStock(array $data, ?InventoryItem $existing = null): int
+    {
+        $leadTimeDays = 7;
+        $safetyStock = 5;
+
+        $averageDailyUsage = $data['average_daily_usage'] ?? ($existing ? $existing->average_daily_usage : 0);
+
+        if (!is_numeric($averageDailyUsage) || $averageDailyUsage <= 0) {
+            return $existing ? (int) $existing->minimum_stock : 0;
+        }
+
+        return (int) ceil($averageDailyUsage * $leadTimeDays) + $safetyStock;
     }
 
     public function logs(InventoryItem $item)
@@ -113,10 +131,20 @@ class InventoryItemController extends Controller
         $data = $request->validate([
             'quantity' => 'required|integer|min:1',
             'note' => 'nullable|string',
+            'minimum_stock' => 'nullable|integer|min:0',
         ]);
 
         $item->increment('quantity', $data['quantity']);
         $item->update(['status' => $item->quantity > 0 ? 'available' : $item->status]);
+
+        if (isset($data['minimum_stock'])) {
+            $item->update(['minimum_stock' => $data['minimum_stock']]);
+        } else {
+            $item->update(['minimum_stock' => $this->calculateMinStock([
+                'average_daily_usage' => $item->average_daily_usage,
+                'minimum_stock' => $item->minimum_stock,
+            ], $item)]);
+        }
 
         InventoryLog::create([
             'inventory_item_id' => $item->id,
@@ -133,12 +161,22 @@ class InventoryItemController extends Controller
         $data = $request->validate([
             'quantity' => 'required|integer|min:1',
             'note' => 'nullable|string',
+            'minimum_stock' => 'nullable|integer|min:0',
         ]);
 
         $item->decrement('quantity', $data['quantity']);
 
         $status = $item->quantity <= 0 ? 'damaged' : 'available';
         $item->update(['status' => $status]);
+
+        if (isset($data['minimum_stock'])) {
+            $item->update(['minimum_stock' => $data['minimum_stock']]);
+        } else {
+            $item->update(['minimum_stock' => $this->calculateMinStock([
+                'average_daily_usage' => $item->average_daily_usage,
+                'minimum_stock' => $item->minimum_stock,
+            ], $item)]);
+        }
 
         InventoryLog::create([
             'inventory_item_id' => $item->id,

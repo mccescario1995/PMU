@@ -181,11 +181,11 @@ Route::prefix('v1')->group(function () {
             Route::get('items', [InventoryItemController::class, 'index'])->middleware('can:view inventory');
             Route::post('items', [InventoryItemController::class, 'store'])->middleware('can:create inventory');
             Route::get('items/{item}', [InventoryItemController::class, 'show'])->middleware('can:view inventory');
-            Route::put('items/{item}', [InventoryItemController::class, 'update'])->middleware('can:edit inventory');
+            Route::post('items/{item}/update', [InventoryItemController::class, 'update'])->middleware('can:edit inventory');
             Route::delete('items/{item}', [InventoryItemController::class, 'destroy'])->middleware('can:delete inventory');
 
             Route::get('items/{item}/price', [InventoryItemController::class, 'getPrice'])->middleware('can:view inventory');
-            Route::put('items/{item}/price', [InventoryItemController::class, 'updatePrice'])->middleware('can:edit inventory');
+            Route::post('items/{item}/price', [InventoryItemController::class, 'updatePrice'])->middleware('can:edit inventory');
 
             Route::get('items/{item}/logs', [InventoryItemController::class, 'logs'])->middleware('can:view inventory');
             Route::post('items/{item}/add-stock', [InventoryItemController::class, 'addStock'])->middleware('can:edit inventory');
@@ -208,6 +208,11 @@ Route::prefix('v1')->group(function () {
                 );
 
                 Route::put(
+                    '/items/{item}/minimum-stock',
+                    [InventoryPlanningController::class, 'updateMinimumStock']
+                )->middleware('can:edit inventory');
+
+                Route::post(
                     '/items/{item}/minimum-stock',
                     [InventoryPlanningController::class, 'updateMinimumStock']
                 )->middleware('can:edit inventory');

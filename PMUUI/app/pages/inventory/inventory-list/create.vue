@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { apiFetch } from '~/composables/useApiFetch'
+import { computed, watch } from 'vue'
 
 definePageMeta({
   layout: "dashboard",
 });
+
+const LEAD_TIME_DAYS = 7;
+const SAFETY_STOCK = 5;
+
+function computeMinStock(usage: number): number {
+  if (!usage || usage <= 0) return 0;
+  return Math.ceil(usage * LEAD_TIME_DAYS) + SAFETY_STOCK;
+}
 
 const form = reactive({
   item_name: "",
@@ -17,7 +26,14 @@ const form = reactive({
   average_daily_usage: 0,
 });
 
+const autoMinStock = computed(() => computeMinStock(form.average_daily_usage));
+
+watch(() => form.average_daily_usage, () => {
+  form.minimum_stock = autoMinStock.value;
+});
+
 function save() {
+  form.minimum_stock = autoMinStock.value;
   apiFetch('/v1/inventory/items', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -56,8 +72,9 @@ function save() {
         <UInput v-model="form.unit" />
       </UFormField>
 
-      <UFormField label="Minimum Stock">
-        <UInput type="number" v-model="form.minimum_stock" />
+      <UFormField label="Minimum Stock (Auto-Calculated)">
+        <UInput type="number" v-model="form.minimum_stock" :disabled="true" />
+        <p class="text-xs text-slate-500 mt-1">Min Stock = ceil(Avg Daily Usage × 7 days) + 5 safety stock</p>
       </UFormField>
 
       <UFormField label="Restock Quantity">

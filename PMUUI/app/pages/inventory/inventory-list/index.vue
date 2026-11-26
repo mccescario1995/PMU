@@ -87,6 +87,14 @@ const statusColor = {
   damaged: "error" as const,
 };
 
+const LEAD_TIME_DAYS = 7;
+const SAFETY_STOCK = 5;
+
+function computeMinStock(usage: number): number {
+  if (!usage || usage <= 0) return 0;
+  return Math.ceil(usage * LEAD_TIME_DAYS) + SAFETY_STOCK;
+}
+
 const columns: TableColumn<Inventory>[] = [
   {
     accessorKey: "id",
@@ -271,11 +279,14 @@ async function save() {
     };
     const category_type = categoryTypeMap[form.category] || 'supplies';
 
-    const payload = { ...form, category_type };
+    const usage = Number(form.average_daily_usage ?? 0);
+    const autoMinStock = computeMinStock(usage);
+
+    const payload = { ...form, category_type, minimum_stock: autoMinStock };
 
     if (modalMode.value === "edit" && editingItem.value) {
-      await apiFetch(`/v1/inventory/items/${editingItem.value.id}`, {
-        method: "PUT",
+      await apiFetch(`/v1/inventory/items/${editingItem.value.id}/update`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
         parseJson: true,
@@ -336,12 +347,15 @@ async function adjustQuantity(row: any, delta: number) {
   const endpoint = delta > 0 ? "add-stock" : "deduct-stock";
   const quantity = Math.abs(delta);
 
+  const usage = Number(row.average_daily_usage ?? 0);
+  const autoMinStock = computeMinStock(usage);
+
   qtySaving.value[row.id] = true;
   try {
     await apiFetch(`/v1/inventory/items/${row.id}/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity }),
+      body: JSON.stringify({ quantity, minimum_stock: autoMinStock }),
       parseJson: true,
     });
     toast.add({ title: `Quantity ${delta > 0 ? "increased" : "decreased"}`, color: "success" });
@@ -380,12 +394,15 @@ async function commitQuantity(row: any) {
   const endpoint = delta > 0 ? "add-stock" : "deduct-stock";
   const quantity = Math.abs(delta);
 
+  const usage = Number(row.average_daily_usage ?? 0);
+  const autoMinStock = computeMinStock(usage);
+
   qtySaving.value[id] = true;
   try {
     await apiFetch(`/v1/inventory/items/${id}/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity }),
+      body: JSON.stringify({ quantity, minimum_stock: autoMinStock }),
       parseJson: true,
     });
     delete qtyDraft.value[id];
@@ -539,7 +556,7 @@ async function commitQuantity(row: any) {
 
             <div class="flex">
               <UFormField label="Minimum Stock" class="mb-3 w-full mr-3">
-                <UInput type="number" v-model="form.minimum_stock" :disabled="modalMode === 'view'" class="w-full" />
+                <UInput type="number" v-model="form.minimum_stock" :disabled="true" class="w-full" />
               </UFormField>
 
               <UFormField label="Restock Quantity" class="mb-3 w-full mr-3">

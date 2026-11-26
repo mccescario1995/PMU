@@ -9,6 +9,14 @@ definePageMeta({
   layout: "dashboard",
 });
 
+const LEAD_TIME_DAYS = 7;
+const SAFETY_STOCK = 5;
+
+function computeMinStock(usage: number): number {
+  if (!usage || usage <= 0) return 0;
+  return Math.ceil(usage * LEAD_TIME_DAYS) + SAFETY_STOCK;
+}
+
 const route = useRoute()
 const id = route.params.id
 const { can } = usePermissions()
@@ -37,10 +45,12 @@ async function remove() {
 }
 
 async function submitAddStock() {
+  const usage = Number(item.value?.average_daily_usage ?? 0);
+  const autoMinStock = computeMinStock(usage);
   await apiFetch(`/v1/inventory/items/${id}/add-stock`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ quantity: stockQty.value }),
+    body: JSON.stringify({ quantity: stockQty.value, minimum_stock: autoMinStock }),
     parseJson: true,
     throwOnError: true,
   })
@@ -51,10 +61,12 @@ async function submitAddStock() {
 }
 
 async function submitDeductStock() {
+  const usage = Number(item.value?.average_daily_usage ?? 0);
+  const autoMinStock = computeMinStock(usage);
   await apiFetch(`/v1/inventory/items/${id}/deduct-stock`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ quantity: stockQty.value }),
+    body: JSON.stringify({ quantity: stockQty.value, minimum_stock: autoMinStock }),
     parseJson: true,
     throwOnError: true,
   })

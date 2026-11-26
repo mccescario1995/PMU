@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { apiFetch } from "~/composables/useApiFetch";
 import type { SelectItem } from "@nuxt/ui";
+import { computed, watch } from 'vue'
 
 definePageMeta({
   layout: "dashboard",
 });
+
+const LEAD_TIME_DAYS = 7;
+const SAFETY_STOCK = 5;
+
+function computeMinStock(usage: number): number {
+  if (!usage || usage <= 0) return 0;
+  return Math.ceil(usage * LEAD_TIME_DAYS) + SAFETY_STOCK;
+}
 
 const route = useRoute();
 const id = route.params.id;
@@ -21,6 +30,12 @@ const form = reactive({
   average_daily_usage: 0,
 });
 
+const autoMinStock = computed(() => computeMinStock(form.average_daily_usage));
+
+watch(() => form.average_daily_usage, () => {
+  form.minimum_stock = autoMinStock.value;
+});
+
 onMounted(async () => {
   const item = await apiFetch(`/v1/inventory/items/${id}`, { parseJson: true });
   Object.assign(form, {
@@ -34,11 +49,13 @@ onMounted(async () => {
     reorder_quantity: item.data.reorder_quantity ?? 0,
     average_daily_usage: item.data.average_daily_usage ?? 0,
   });
+  form.minimum_stock = autoMinStock.value;
 });
 
 function save() {
-  apiFetch(`/v1/inventory/items/${id}`, {
-    method: "PUT",
+  form.minimum_stock = autoMinStock.value;
+  apiFetch(`/v1/inventory/items/${id}/update`, {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(form),
     parseJson: true,
@@ -109,8 +126,8 @@ const status = ref<SelectItem[]>([
       </div>
 
       <div class="flex">
-        <UFormField label="Minimum Stock" class="mb-3 w-full mr-3">
-          <UInput type="number" v-model="form.minimum_stock" class="w-full" />
+        <UFormField label="Minimum Stock (Auto-Calculated)" class="mb-3 w-full mr-3">
+          <UInput type="number" v-model="form.minimum_stock" :disabled="true" class="w-full" />
         </UFormField>
 
         <UFormField label="Restock Quantity" class="mb-3 w-full mr-3">
@@ -121,6 +138,8 @@ const status = ref<SelectItem[]>([
           <UInput type="number" step="0.01" v-model="form.average_daily_usage" class="w-full" />
         </UFormField>
       </div>
+
+      <p class="text-xs text-slate-500 mb-3">Min Stock = ceil(Avg Daily Usage × 7 days) + 5 safety stock</p>
 
       <UFormField label="Status" class="mb-3">
         <USelect
