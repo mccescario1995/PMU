@@ -26,6 +26,7 @@ const errors = reactive({
 });
 
 const types = ref<any[]>([]);
+const typesLoading = ref(false);
 
 function validateForm(): boolean {
   let isValid = true;
@@ -80,17 +81,27 @@ onMounted(async () => {
     status: s.status,
   });
 
-  const allTypes = (
-    (await apiFetch("/v1/dropdowns/stakeholder-types", { parseJson: true })) as any
-  ).data;
-  const existing = new Map(types.value.map((t: any) => [t.id, t]));
-  for (const t of allTypes) {
-    if (!existing.has(t.id)) {
-      existing.set(t.id, t);
-    }
-  }
-  types.value = Array.from(existing.values());
+  await loadTypes()
 });
+
+async function loadTypes() {
+  if (types.value.length > 0) return;
+  typesLoading.value = true;
+  try {
+    const allTypes = (
+      (await apiFetch("/v1/dropdowns/stakeholder-types", { parseJson: true })) as any
+    ).data;
+    const existing = new Map(types.value.map((t: any) => [t.id, t]));
+    for (const t of allTypes) {
+      if (!existing.has(t.id)) {
+        existing.set(t.id, t);
+      }
+    }
+    types.value = Array.from(existing.values());
+  } finally {
+    typesLoading.value = false;
+  }
+}
 
 async function save() {
   if (!validateForm()) return;
@@ -138,6 +149,7 @@ async function save() {
           value-key="id"
           label-key="name"
           @change="clearError('stakeholder_type_id')"
+          :loading="typesLoading"
         />
       </UFormField>
 

@@ -75,7 +75,7 @@ try {
     
     <!-- <RoleBadge :role="role" /> -->
 
-    <UForm @submit.prevent="handleSubmit" class="w-full">
+    <UForm @submit.prevent="handleSubmit" class="w-full" :disabled="loading">
 
       <UFormField label="Email" class="text-xl">
         <UInput v-model="username" icon="i-lucide-user" size="xl" color="secondary" placeholder="Email"

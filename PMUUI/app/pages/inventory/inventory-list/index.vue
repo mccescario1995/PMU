@@ -406,7 +406,7 @@ async function commitQuantity(row: any) {
 <template>
   <div class="p-6">
     <div class="flex justify-between mb-5">
-      <h1 class="text-2xl font-bold">Inventory</h1>
+      <!-- <h1 class="text-2xl font-bold">Inventory</h1> -->
 
       <UButton
         v-if="can('create inventory')"

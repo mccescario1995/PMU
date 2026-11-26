@@ -91,7 +91,7 @@ async function downloadReport(endpoint: string, type: string, dateMonthYear: str
 <template>
   <div class="p-6 space-y-6">
     <div>
-      <h1 class="text-2xl font-bold">Reports</h1>
+      <!-- <h1 class="text-2xl font-bold">Reports</h1> -->
       <p class="text-slate-500">Generate and download transaction records reports.</p>
     </div>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { apiFetch } from "~/composables/useApiFetch";
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 
 const transactions = ref<
   {
@@ -12,9 +12,15 @@ const transactions = ref<
     status: string;
   }[]
 >([]);
+const loading = ref(true);
 
 onMounted(async () => {
-  transactions.value = ((await apiFetch("/v1/transactions?page=1&per_page=5", { parseJson: true })) as any).data
+  loading.value = true
+  try {
+    transactions.value = ((await apiFetch("/v1/transactions?page=1&per_page=5", { parseJson: true })) as any).data
+  } finally {
+    loading.value = false
+  }
 });
 
 const currency = (v: number) =>
@@ -24,7 +30,10 @@ const currency = (v: number) =>
 <template>
   <UCard>
     <template #header>Recent Transactions</template>
-    <div v-if="transactions.length" class="divide-y">
+    <div v-if="loading" class="space-y-3">
+      <div v-for="i in 5" :key="i" class="h-12 bg-gray-200 rounded animate-pulse" />
+    </div>
+    <div v-else-if="transactions.length" class="divide-y">
       <NuxtLink
         v-for="tx in transactions.slice(0, 5)"
         :key="tx.id"

@@ -1,7 +1,16 @@
-<script setup>
+<script setup lang="ts">
+import { useAuth } from "~/composables/useAuth";
+import { useRouter } from "#imports";
+import { ref } from "vue";
+
 definePageMeta({
   layout: "dashboard",
 });
+
+const { user } = useAuth();
+const router = useRouter();
+
+const saving = ref(false)
 
 const form = reactive({
   orgName: "PMU Pasacao",
@@ -13,8 +22,24 @@ const form = reactive({
   lowStockThreshold: 25,
 });
 
-function save() {
-  console.log(form);
+async function save() {
+  saving.value = true
+  try {
+    // TODO: Replace with actual API call
+    console.log(form);
+    await new Promise(r => setTimeout(r, 500)) // Simulate API call
+  } finally {
+    saving.value = false
+  }
+}
+
+function goToChangePassword() {
+  router.push("/profile/change_password");
+}
+
+function goToForgotPassword() {
+  const email = user.value?.email || "";
+  router.push(`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`);
 }
 </script>
 
@@ -42,20 +67,27 @@ function save() {
         </UFormField>
       </UCard>
 
-      <!-- <UCard>
-        <template #header> Fee Configuration </template>
-        <UFormField label="Fish Unloading Fee (PHP/kg)">
-          <UInput type="number" v-model="form.unloadingFee" />
+      <UCard>
+        <template #header> Security </template>
+        <UFormField label="Change Password" class="mb-3">
+          <UButton variant="outline" color="primary" @click="goToChangePassword">
+            Change Password
+          </UButton>
+          <template #hint>
+            <p class="text-xs text-slate-500">Update your account password (requires current password).</p>
+          </template>
         </UFormField>
-        <UFormField label="Facility Usage Fee (PHP)">
-          <UInput type="number" v-model="form.facilityFee" />
+        <UFormField label="Forgot Password" class="mb-3">
+          <UButton variant="outline" color="neutral" @click="goToForgotPassword">
+            Request Reset Link
+          </UButton>
+          <template #hint>
+            <p class="text-xs text-slate-500">Receive a password reset link via email.</p>
+          </template>
         </UFormField>
-        <UFormField label="Low Stock Threshold">
-          <UInput type="number" v-model="form.lowStockThreshold" />
-        </UFormField>
-      </UCard> -->
+      </UCard>
 
-      <UButton type="submit"> Save Changes </UButton>
+      <UButton type="submit" :loading="saving"> Save Changes </UButton>
     </UForm>
   </div>
 </template>

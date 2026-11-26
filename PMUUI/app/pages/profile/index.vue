@@ -200,7 +200,7 @@ async function handleProfilePictureUpload() {
 <template>
     <div class="p-6 max-w-2xl space-y-6">
         <div>
-            <h1 class="text-2xl font-bold">Profile</h1>
+            <!-- <h1 class="text-2xl font-bold">Profile</h1> -->
             <p class="text-slate-500">Manage your personal information.</p>
         </div>
 

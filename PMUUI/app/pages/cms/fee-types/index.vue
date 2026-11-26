@@ -269,7 +269,7 @@ const feeUnits = ref<SelectItem[]>([
 <template>
   <div class="p-6 space-y-5">
     <div class="flex justify-between">
-      <h1 class="text-2xl font-bold">Fee Types</h1>
+      <!-- <h1 class="text-2xl font-bold">Fee Types</h1> -->
       <UButton
         v-if="can('create fee types')"
         icon="i-lucide-plus"

@@ -304,7 +304,7 @@ const columns = computed(() => {
   <div class="p-6 space-y-6">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold">Inventory Planning</h1>
+        <!-- <h1 class="text-2xl font-bold">Inventory Planning</h1> -->
         <p class="text-slate-500">Inventory and resource planning based on current stock and revenue forecasts.</p>
       </div>
     
@@ -377,9 +377,9 @@ const columns = computed(() => {
       <!-- Recommended Stock Levels -->
       <UCard>
         <template #header>Recommended Stock Levels</template>
-        <UTable :data="recommendedStockArray" :columns="columns"
-          :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }"
-          v-model:pagination="overviewTablePagination">
+<UTable :data="recommendedStockArray" :columns="columns"
+  :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }"
+  v-model:pagination="overviewTablePagination" :loading="loading">
         <template #action-cell="{ row }">
           <UButton
             v-if="can('edit inventory')"

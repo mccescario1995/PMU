@@ -21,6 +21,7 @@ const stats = ref({
 const { daily: weatherDaily, loading: weatherLoading, error: weatherError } = useWeatherForecast();
 
 const forecastData = ref<any[]>([]);
+const loading = ref(true);
 
 const { registerRefresh } = useRouteRefresh()
 
@@ -87,11 +88,14 @@ const currentMonthName = computed(() => {
 });
 
 async function loadDashboardData() {
+  loading.value = true;
   try {
     stats.value = (await apiFetch("/v1/dashboard", { parseJson: true })) as any;
     forecastData.value = (await apiFetch("/v1/forecasts/chart", { parseJson: true })) as any[];
   } catch {
     // silent
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -116,17 +120,17 @@ const isToday = (date: string) => {
     <!-- Statistics -->
     <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
       <!-- Today's Revenue -->
-      <DashboardStatCard icon="i-lucide-philippine-peso" label="Today's Revenue" :value="currency(stats.today_revenue)"
-        color="text-success" />
+      <DashboardStatCard icon="i-lucide-philippine-peso" label="Today's Revenue" :value="loading ? '—' : currency(stats.today_revenue)"
+        color="text-success" :loading="loading" />
       <!-- Monthly Revenue (last month) -->
       <DashboardStatCard icon="i-lucide-philippine-peso" label="Monthly Revenue"
-        :value="currency(stats.monthly_revenue)" color="text-success" />
+        :value="loading ? '—' : currency(stats.monthly_revenue)" color="text-success" :loading="loading" />
       <!-- Yearly Revenue (last year) -->
-      <DashboardStatCard icon="i-lucide-philippine-peso" label="Yearly Revenue" :value="currency(stats.yearly_revenue)"
-        color="text-info" />
+      <DashboardStatCard icon="i-lucide-philippine-peso" label="Yearly Revenue" :value="loading ? '—' : currency(stats.yearly_revenue)"
+        color="text-info" :loading="loading" />
       <!-- Transactions Today -->
-      <DashboardStatCard icon="i-lucide-receipt" label="Transactions Today" :value="String(stats.transactions_today)"
-        color="text-primary" />
+      <DashboardStatCard icon="i-lucide-receipt" label="Transactions Today" :value="loading ? '—' : String(stats.transactions_today)"
+        color="text-primary" :loading="loading" />
     </div>
 
     <!-- Revenue Forecast + Weather -->
@@ -150,7 +154,7 @@ const isToday = (date: string) => {
               <div class="flex items-center gap-2">
                 <label class="text-xs text-gray-500">Year:</label>
 
-                <select v-model="selectedYear" class="w-24 rounded border border-gray-300 px-2 py-1 text-sm">
+                <select v-model="selectedYear" class="w-24 rounded border border-gray-300 px-2 py-1 text-sm" :disabled="loading">
                   <option v-for="year in availableYears" :key="year" :value="year">
                     {{ year }}
                   </option>
@@ -161,7 +165,7 @@ const isToday = (date: string) => {
               <div class="flex items-center gap-2">
                 <label class="text-xs text-gray-500">Month:</label>
 
-                <select v-model="selectedMonth" class="w-28 rounded border border-gray-300 px-2 py-1 text-sm">
+                <select v-model="selectedMonth" class="w-28 rounded border border-gray-300 px-2 py-1 text-sm" :disabled="loading">
                   <option v-for="(month, index) in monthNames" :key="index" :value="index">
                     {{ month }}
                   </option>
@@ -179,8 +183,16 @@ const isToday = (date: string) => {
             </span>
           </div>
           <!-- Chart bars -->
-          <div
-            class="flex-1 flex items-end gap-1 h-40 border-b border-gray-300 pb-1 relative overflow-x-auto min-w-[600px]">
+          <div v-if="loading" class="flex-1 flex items-end gap-1 h-auto border-b border-gray-300 pb-1 relative overflow-x-auto min-w-[600px]">
+            <div v-for="i in 30" :key="i" class="flex-shrink-0 flex flex-col items-center w-11">
+              <div class="bg-gray-200 animate-pulse rounded-t w-full" style="height: 40px;" />
+              <div class="flex-col items-center text-center space-y-1 mt-1">
+                <span class="text-xs text-gray-500 mb-0">—</span>
+                <span class="text-xs text-gray-500 mb-0">—</span>
+              </div>
+            </div>
+          </div>
+          <div v-else class="flex-1 flex items-end gap-1 h-auto border-b border-gray-300 pb-1 relative overflow-x-auto min-w-[600px]">
             <div v-for="(item, i) in selectedMonthForecasts" :key="i"
               class="flex-shrink-0 flex flex-col items-center w-11">
               <div class="bg-success/70 hover:bg-success rounded-t w-full cursor-pointer"
@@ -222,38 +234,6 @@ const isToday = (date: string) => {
         <p v-else class="text-sm text-gray-400">No forecast available.</p>
       </UCard>
     </div>
-
-    <!-- Generate Forecast -->
-    <!-- <UCard class="mt-6">
-      <template #header>
-        <div class="flex items-center justify-between">
-          <span>Generate Forecast</span>
-          <div class="flex gap-2">
-            <UButton size="sm" icon="i-lucide-trending-up" :loading="generating"
-              @click="generateForecast('linear_regression', 30)">
-              Run Linear (30d)
-            </UButton>
-            <UButton size="sm" icon="i-lucide-brain" :loading="generating" @click="generateForecast('arima', 30)">
-              Run ARIMA (30d)
-            </UButton>
-            <UButton size="sm" icon="i-lucide-wand-2" :loading="generating"
-              @click="generateForecast('sarima', 30)">
-              Run SARIMA (30d)
-            </UButton>
-            <UButton size="sm" variant="soft" icon="i-lucide-calendar" :loading="generating"
-              @click="generateForecast('sarima', 180)">
-              Seasonal (180d)
-            </UButton>
-          </div>
-        </div>
-      </template>
-      <UAlert v-if="generateError" type="error" :title="generateError" class="mb-2" />
-      <UAlert v-if="generateSuccess" type="success" :title="generateSuccess" class="mb-2" />
-      <p class="text-sm text-slate-500">
-        Click a button to generate a revenue forecast. Forecasts are based on historical transaction data and weather
-        conditions. The port manager uses these to plan operations and budget.
-      </p>
-    </UCard> -->
 
     <!-- Bottom -->
     <div class="grid gap-6 lg:grid-cols-2 mt-6">

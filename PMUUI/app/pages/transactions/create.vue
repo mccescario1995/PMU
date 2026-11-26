@@ -15,6 +15,10 @@ const router = useRouter();
 const stakeholders = ref([]);
 const feeTypes = ref([]);
 const saving = ref(false);
+const stakeholdersLoaded = ref(false);
+const feeTypesLoaded = ref(false);
+const stakeholdersLoading = ref(false);
+const feeTypesLoading = ref(false);
 
 const form = reactive({
   stakeholder_id: null,
@@ -29,23 +33,30 @@ const form = reactive({
   status: "pending",
 });
 
-const stakeholdersLoaded = ref(false);
-const feeTypesLoaded = ref(false);
-
 async function loadStakeholders() {
-  if (stakeholdersLoaded.value) return;
-  stakeholders.value = (
-    (await apiFetch("/v1/dropdowns/stakeholders", { parseJson: true })) as any
-  ).data;
-  stakeholdersLoaded.value = true;
+  if (stakeholdersLoaded.value || stakeholdersLoading.value) return;
+  stakeholdersLoading.value = true;
+  try {
+    stakeholders.value = (
+      (await apiFetch("/v1/dropdowns/stakeholders", { parseJson: true })) as any
+    ).data;
+    stakeholdersLoaded.value = true;
+  } finally {
+    stakeholdersLoading.value = false;
+  }
 }
 
 async function loadFeeTypes() {
-  if (feeTypesLoaded.value) return;
-  feeTypes.value = (
-    (await apiFetch("/v1/dropdowns/fee-types", { parseJson: true })) as any
-  ).data;
-  feeTypesLoaded.value = true;
+  if (feeTypesLoaded.value || feeTypesLoading.value) return;
+  feeTypesLoading.value = true;
+  try {
+    feeTypes.value = (
+      (await apiFetch("/v1/dropdowns/fee-types", { parseJson: true })) as any
+    ).data;
+    feeTypesLoaded.value = true;
+  } finally {
+    feeTypesLoading.value = false;
+  }
 }
 
 function addItem() {
@@ -161,6 +172,7 @@ const items = ref<SelectItem[]>([
           :items="stakeholders.map((s) => ({ label: s.name, value: s.id }))"
           placeholder="Select stakeholder"
           @update:open="(isOpen: boolean) => isOpen && loadStakeholders()"
+          :loading="stakeholdersLoading"
         />
       </UFormField>
 
@@ -176,6 +188,7 @@ const items = ref<SelectItem[]>([
             placeholder="Fee Type"
             class="w-[50%]"
             @update:open="(isOpen: boolean) => isOpen && loadFeeTypes()"
+            :loading="feeTypesLoading"
           />
           <UInputNumber
             v-model="item.quantity"

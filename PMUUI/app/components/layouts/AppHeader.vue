@@ -54,11 +54,11 @@ const formatted = computed(() =>
 
       <ThemeToggle />
 
-      <UButton
+      <!-- <UButton
         icon="i-lucide-bell"
         color="neutral"
         variant="ghost"
-      />
+      /> -->
 
       <UserDropdown />
 

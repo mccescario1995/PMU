@@ -337,7 +337,7 @@ const userStatus = ref<SelectItem[]>([
   <div class="p-6 space-y-5">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold">Access Control</h1>
+        <!-- <h1 class="text-2xl font-bold">Access Control</h1> -->
         <p class="text-sm text-slate-500">
           Manage roles, permissions and user access.
         </p>

@@ -16,7 +16,7 @@ import AppSidebar from '~/components/layouts/AppSidebar.vue';
 
       <main class="flex-1 overflow-y-auto">
 
-        <div class="p-8">
+        <div class="px-8 pb-8">
 
           <div class="mt-6">
             <slot />

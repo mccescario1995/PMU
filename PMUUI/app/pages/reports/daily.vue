@@ -16,6 +16,7 @@ const selectedDate = ref(new Date().toISOString().slice(0, 10))
 const dateStr = computed(() => selectedDate.value)
 
 const transactions = ref<any[]>([])
+const loading = ref(false)
 const { page, pageSize, pageSizeNumber, goToPageInput, tablePagination, totalPages, handleGoToPage } = useTablePagination(() => transactions.value.length)
 const total = ref(0)
 const count = ref(0)
@@ -27,6 +28,7 @@ function formatFeeTypes(items: any[]): string {
 }
 
 async function loadData() {
+  loading.value = true
   const report = (await apiFetch('/v1/reports/daily?date=' + dateStr.value, { parseJson: true })) as any
   total.value = Number(report.total ?? 0)
   count.value = Number(report.count ?? 0)
@@ -37,6 +39,7 @@ async function loadData() {
     amount: t.total_amount,
     time: (t.transaction_date ?? "").toString().slice(11, 16) || "-",
   }))
+  loading.value = false
 }
 
 onMounted(loadData)
@@ -111,7 +114,7 @@ const columns: TableColumn<Transaction>[] = [
       </UCard>
     </div>
 
-    <UTable :data="transactions" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" />
+    <UTable :data="transactions" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" :loading="loading" />
 
     <div class="flex items-center justify-between mt-4">
       <div class="flex items-center gap-2">

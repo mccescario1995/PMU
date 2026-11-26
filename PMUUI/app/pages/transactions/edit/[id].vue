@@ -18,6 +18,8 @@ const feeTypes = ref([]);
 const saving = ref(false);
 const stakeholdersLoaded = ref(false);
 const feeTypesLoaded = ref(false);
+const stakeholdersLoading = ref(false);
+const feeTypesLoading = ref(false);
 
 onMounted(async () => {
   const t = (await apiFetch('/v1/transactions/' + id, { parseJson: true })) as any;
@@ -62,15 +64,25 @@ onMounted(async () => {
 });
 
 async function loadStakeholders() {
-  if (stakeholdersLoaded.value) return;
-  stakeholders.value = ((await apiFetch('/v1/dropdowns/stakeholders', { parseJson: true })) as any).data;
-  stakeholdersLoaded.value = true;
+  if (stakeholdersLoaded.value || stakeholdersLoading.value) return;
+  stakeholdersLoading.value = true;
+  try {
+    stakeholders.value = ((await apiFetch('/v1/dropdowns/stakeholders', { parseJson: true })) as any).data;
+    stakeholdersLoaded.value = true;
+  } finally {
+    stakeholdersLoading.value = false;
+  }
 }
 
 async function loadFeeTypes() {
-  if (feeTypesLoaded.value) return;
-  feeTypes.value = ((await apiFetch('/v1/dropdowns/fee-types', { parseJson: true })) as any).data;
-  feeTypesLoaded.value = true;
+  if (feeTypesLoaded.value || feeTypesLoading.value) return;
+  feeTypesLoading.value = true;
+  try {
+    feeTypes.value = ((await apiFetch('/v1/dropdowns/fee-types', { parseJson: true })) as any).data;
+    feeTypesLoaded.value = true;
+  } finally {
+    feeTypesLoading.value = false;
+  }
 }
 
 function addItem() {
@@ -158,6 +170,7 @@ async function save() {
           :items="stakeholders.map(s => ({ label: s.name, value: s.id }))"
           placeholder="Select stakeholder"
           @update:open="(isOpen: boolean) => isOpen && loadStakeholders()"
+          :loading="stakeholdersLoading"
         />
       </UFormField>
 
@@ -169,6 +182,7 @@ async function save() {
             placeholder="Fee Type"
             class="w-48"
             @update:open="(isOpen: boolean) => isOpen && loadFeeTypes()"
+            :loading="feeTypesLoading"
           />
           <UInputNumber
             v-model="item.quantity"

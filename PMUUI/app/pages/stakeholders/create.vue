@@ -8,6 +8,7 @@ definePageMeta({
 });
 
 const types = ref<any[]>([]);
+const typesLoading = ref(false);
 
 const form = reactive({
   name: "",
@@ -79,17 +80,27 @@ async function save() {
   }
 }
 
-onMounted(async () => {
-  const allTypes = (
-    (await apiFetch("/v1/dropdowns/stakeholder-types", { parseJson: true })) as any
-  ).data;
-  const existing = new Map(types.value.map((t: any) => [t.id, t]));
-  for (const t of allTypes) {
-    if (!existing.has(t.id)) {
-      existing.set(t.id, t);
+async function loadTypes() {
+  if (types.value.length > 0) return;
+  typesLoading.value = true;
+  try {
+    const allTypes = (
+      (await apiFetch("/v1/dropdowns/stakeholder-types", { parseJson: true })) as any
+    ).data;
+    const existing = new Map(types.value.map((t: any) => [t.id, t]));
+    for (const t of allTypes) {
+      if (!existing.has(t.id)) {
+        existing.set(t.id, t);
+      }
     }
+    types.value = Array.from(existing.values());
+  } finally {
+    typesLoading.value = false;
   }
-  types.value = Array.from(existing.values());
+}
+
+onMounted(async () => {
+  await loadTypes()
 });
 </script>
 
@@ -123,6 +134,7 @@ onMounted(async () => {
           label-key="name"
           class="w-full"
           @change="clearError('stakeholder_type_id')"
+          :loading="typesLoading"
         />
       </UFormField>
 

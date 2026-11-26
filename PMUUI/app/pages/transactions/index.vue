@@ -60,6 +60,8 @@ const stakeholders = ref<any[]>([]);
 const feeTypes = ref<any[]>([]);
 const stakeholdersLoaded = ref(false);
 const feeTypesLoaded = ref(false);
+const stakeholdersLoading = ref(false);
+const feeTypesLoading = ref(false);
 
 onMounted(() => {
   registerRefresh(refresh)
@@ -156,25 +158,35 @@ const statusOptions: SelectItem[] = [
 ];
 
 async function loadStakeholders() {
-  if (stakeholdersLoaded.value) return;
-  stakeholders.value = (
-    (await apiFetch("/v1/dropdowns/stakeholders", { parseJson: true })) as any
-  ).data;
-  stakeholdersLoaded.value = true;
+  if (stakeholdersLoaded.value || stakeholdersLoading.value) return;
+  stakeholdersLoading.value = true;
+  try {
+    stakeholders.value = (
+      (await apiFetch("/v1/dropdowns/stakeholders", { parseJson: true })) as any
+    ).data;
+    stakeholdersLoaded.value = true;
+  } finally {
+    stakeholdersLoading.value = false;
+  }
 }
 
 async function loadFeeTypes() {
-  if (feeTypesLoaded.value) return;
-  feeTypes.value = (
-    (await apiFetch("/v1/dropdowns/fee-types", { parseJson: true })) as any
-  ).data;
-  feeTypesLoaded.value = true;
-  form.items.forEach((item) => {
-    const feeType = feeTypes.value.find((f) => f.id === item.fee_type_id);
-    if (feeType) {
-      item.unit_price = feeType.base_rate;
-    }
-  });
+  if (feeTypesLoaded.value || feeTypesLoading.value) return;
+  feeTypesLoading.value = true;
+  try {
+    feeTypes.value = (
+      (await apiFetch("/v1/dropdowns/fee-types", { parseJson: true })) as any
+    ).data;
+    feeTypesLoaded.value = true;
+    form.items.forEach((item) => {
+      const feeType = feeTypes.value.find((f) => f.id === item.fee_type_id);
+      if (feeType) {
+        item.unit_price = feeType.base_rate;
+      }
+    });
+  } finally {
+    feeTypesLoading.value = false;
+  }
 }
 
 async function loadTransactionRevenue() {
@@ -515,7 +527,7 @@ onMounted(() => {
 <template>
   <div class="p-6">
     <div class="flex justify-between mb-5">
-      <h1 class="text-2xl font-bold">Transactions</h1>
+      <!-- <h1 class="text-2xl font-bold">Transactions</h1> -->
       <UButton v-if="can('create transactions')" icon="i-lucide-plus" @click="openCreate">
         Add Transaction
       </UButton>
@@ -588,7 +600,7 @@ onMounted(() => {
           <UFormField label="Stakeholder" class="mb-3" required>
             <USelectMenu v-model="form.stakeholder_id" value-key="value" class="w-full"
               :items="stakeholders.map((s) => ({ label: s.name, value: s.id }))" placeholder="Select stakeholder"
-              :disabled="modalMode === 'view'" @update:open="(isOpen: boolean) => isOpen && loadStakeholders()">
+              :disabled="modalMode === 'view'" @update:open="(isOpen: boolean) => isOpen && loadStakeholders()" :loading="stakeholdersLoading">
               <template #empty="{ searchTerm }">
                 <p v-if="searchTerm" class="text-center text-sm text-muted p-2">
                   Input the registered stakeholder.
@@ -610,7 +622,7 @@ onMounted(() => {
             <div v-for="(item, index) in form.items" :key="index" class="flex gap-2 mb-2 items-end">
               <USelect v-model="item.fee_type_id" :items="feeTypes.map((f) => ({ label: f.fee_name, value: f.id }))"
                 placeholder="Fee Type" class="w-[30%]" :disabled="modalMode === 'view'"
-                @update:open="(isOpen: boolean) => isOpen && loadFeeTypes()" />
+                @update:open="(isOpen: boolean) => isOpen && loadFeeTypes()" :loading="feeTypesLoading" />
               <UInputNumber v-model="item.quantity" :min="1" placeholder="Qty" class="w-[30%]"
                 :disabled="modalMode === 'view'" />
               <UInputNumber v-model="item.unit_price" :step="0.01" :min="0" placeholder="Unit Price" class="w-[40%]"

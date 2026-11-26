@@ -18,10 +18,12 @@ const currency = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "PHP" }).format(value)
 
 const revenue = ref<any[]>([])
+const loading = ref(false)
 const { page, pageSize, pageSizeNumber, goToPageInput, tablePagination, totalPages, handleGoToPage } = useTablePagination(() => revenue.value.length)
 const selectedYear = ref<number | null>(null)
 const years = [
   { label: 'All', value: null },
+  { label: '2026', value: 2026 },
   { label: '2025', value: 2025 },
   { label: '2024', value: 2024 },
   { label: '2023', value: 2023 },
@@ -31,10 +33,12 @@ const years = [
 ]
 
 const fetchRevenue = async (year: number | null) => {
+  loading.value = true
   const url = year
     ? `/v1/dashboard/revenue-breakdown?year=${year}`
     : '/v1/dashboard/revenue-breakdown'
   revenue.value = (await apiFetch(url, { parseJson: true })) as any[]
+  loading.value = false
 }
 
 onMounted(() => {
@@ -80,7 +84,7 @@ const columns: TableColumn<Revenue>[] = [
   <div class="p-6 space-y-6">
     <div class="flex items-end justify-between">
       <div>
-        <h1 class="text-2xl font-bold">Revenue</h1>
+        <!-- <h1 class="text-2xl font-bold">Revenue</h1> -->
         <p class="text-slate-500">Breakdown of income by port operation fee.</p>
       </div>
       <USelect
@@ -106,7 +110,7 @@ const columns: TableColumn<Revenue>[] = [
       </UCard>
     </div>
 
-    <UTable :data="revenue" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" />
+    <UTable :data="revenue" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" :loading="loading" />
 
     <div class="flex items-center justify-between mt-4">
       <div class="flex items-center gap-2">

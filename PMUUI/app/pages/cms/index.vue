@@ -20,7 +20,7 @@ const modules = [
 <template>
   <div class="p-6 space-y-6">
     <div>
-      <h1 class="text-2xl font-bold">Admin CMS</h1>
+      <!-- <h1 class="text-2xl font-bold">Admin CMS</h1> -->
       <p class="text-slate-500">Manage all port operation data from one place.</p>
     </div>
 

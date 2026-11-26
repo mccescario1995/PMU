@@ -131,7 +131,7 @@ const unwrap = (response: any) => response?.data || response;
 <template>
   <div class="p-6 max-w-md space-y-6">
     <div>
-      <h1 class="text-2xl font-bold">Change Password</h1>
+      <!-- <h1 class="text-2xl font-bold">Change Password</h1> -->
       <p class="text-slate-500">Update your account password.</p>
     </div>
 
@@ -140,7 +140,7 @@ const unwrap = (response: any) => response?.data || response;
         <h3 class="text-lg font-semibold">New Password</h3>
       </template>
 
-      <UForm class="space-y-4 pt-4">
+      <UForm class="space-y-4 pt-4" :disabled="loading">
         <UFormField label="Current Password" class="mb-3" :error="errors.current_password" required>
           <UInput
             v-model="form.current_password"

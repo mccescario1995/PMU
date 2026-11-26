@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { ref, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useToast } from "#imports";
 import { apiFetch } from "~/composables/useApiFetch";
 
+const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 
 const email = ref("");
 const loading = ref(false);
+
+onMounted(() => {
+  if (route.query.email) {
+    email.value = route.query.email as string;
+  }
+});
 
 const handleSubmit = async () => {
   if (!email.value) {
@@ -45,7 +52,7 @@ const handleSubmit = async () => {
     <h2 class="mb-2 text-3xl font-bold text-slate-800">Forgot Password</h2>
     <p class="mb-8 text-slate-500">Enter your email and we'll send you a reset link.</p>
 
-    <UForm @submit.prevent="handleSubmit" class="w-full">
+    <UForm @submit.prevent="handleSubmit" class="w-full" :disabled="loading">
       <UFormField label="Email" class="text-xl">
         <UInput v-model="email" icon="i-lucide-user" size="xl" color="secondary" placeholder="Email"
           :ui="{ base: 'text-lg px-4 py-3' }" class="w-full mb-3" type="email" />

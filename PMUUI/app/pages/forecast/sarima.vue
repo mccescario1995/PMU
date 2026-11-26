@@ -151,7 +151,7 @@ const UBadge = resolveComponent('UBadge')
   <div class="p-6 space-y-6">
      <div class="flex items-center justify-between">
        <div>
-         <h1 class="text-2xl font-bold">{{ modelLabel }}</h1>
+         <!-- <h1 class="text-2xl font-bold">{{ modelLabel }}</h1> -->
          <p class="text-slate-500">Revenue projection using SARIMA model.</p>
        </div>
        <div class="flex items-center space-x-4">
@@ -263,7 +263,7 @@ const UBadge = resolveComponent('UBadge')
        </UCard>
      </div>
 
-     <UTable :data="displayData" :columns="getTableColumns" :pagination-options="paginationOptions" v-model:pagination="tablePagination">
+     <UTable :data="displayData" :columns="getTableColumns" :pagination-options="paginationOptions" v-model:pagination="tablePagination" :loading="loading">
        <template #action-cell="{ row }">
          <UButton
            v-if="can('view forecasts')"

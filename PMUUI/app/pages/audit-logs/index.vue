@@ -89,15 +89,20 @@ const columns: TableColumn<any>[] = [
   //   header: "Log #",
   //   cell: ({ row }) => `#${row.getValue("id")}`,
   // },
-  {
-    accessorKey: "user",
-    header: "Performed By",
-    cell: ({ row }) => {
-      const user = row.original.user;
-      if (!user) return "System";
-      return `${user.name} (${user.email})`;
+{
+      accessorKey: "user",
+      header: "Performed By",
+      cell: ({ row }) => {
+        const user = row.original.user;
+        if (!user) return "System";
+        const roles = (user.roles || [])
+          .map(r => (typeof r === "string" ? r : r?.name))
+          .filter(Boolean)
+          .map(r => r.charAt(0).toUpperCase() + r.slice(1))
+          .join(", ") || "No Roles";
+        return `${user.name} (${roles})`;
+      },
     },
-  },
   {
     accessorKey: "action",
     header: "Action Taken",
@@ -188,7 +193,7 @@ const columns: TableColumn<any>[] = [
 <template>
   <div class="p-6 space-y-5">
     <div>
-      <h1 class="text-2xl font-bold">Audit Logs</h1>
+      <!-- <h1 class="text-2xl font-bold">Audit Logs</h1> -->
       <p class="text-slate-500 mt-1">
         View a history of all changes made in the system. Each entry shows who made a change, what was changed, and when it happened.
       </p>

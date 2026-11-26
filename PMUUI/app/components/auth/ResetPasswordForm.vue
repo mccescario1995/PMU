@@ -69,7 +69,7 @@ const handleSubmit = async () => {
     <h2 class="mb-2 text-3xl font-bold text-slate-800">Reset Password</h2>
     <p class="mb-8 text-slate-500">Enter your new password below.</p>
 
-    <UForm @submit.prevent="handleSubmit" class="w-full">
+    <UForm @submit.prevent="handleSubmit" class="w-full" :disabled="loading">
       <UFormField label="New Password" class="text-xl">
         <UInput v-model="password" size="xl" placeholder="New Password" color="secondary"
           :type="showPassword ? 'text' : 'password'" :ui="{ trailing: 'pe-1', base: 'text-lg px-4 py-3' }" class="w-full"

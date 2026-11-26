@@ -87,7 +87,7 @@ async function load() {
   <div class="p-6 space-y-5">
     <div class="flex justify-between">
       <div>
-        <h1 class="text-2xl font-bold">Weather Data</h1>
+        <!-- <h1 class="text-2xl font-bold">Weather Data</h1> -->
         <p class="text-slate-500">Log weather conditions affecting port operations.</p>
       </div>
       <UButton icon="i-lucide-plus" @click="showForm = true; reset()"> Add Record </UButton>

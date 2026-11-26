@@ -16,11 +16,13 @@ const currency = (value: number) =>
 const month = new Date().toISOString().slice(0, 7)
 
 const months = ref<any[]>([])
+const loading = ref(false)
 const { page, pageSize, pageSizeNumber, goToPageInput, tablePagination, totalPages, handleGoToPage } = useTablePagination(() => months.value.length)
 const totalRevenue = ref(0)
 const totalTransactions = ref(0)
 
-onMounted(async () => {
+async function loadData() {
+  loading.value = true
   const report = (await apiFetch('/v1/reports/monthly?month=' + month, { parseJson: true })) as any
   totalRevenue.value = Number(report.total_revenue ?? 0)
   totalTransactions.value = Number(report.total_transactions ?? 0)
@@ -29,6 +31,11 @@ onMounted(async () => {
     revenue: r.total_revenue,
     transactions: r.transaction_count,
   }))
+  loading.value = false
+}
+
+onMounted(async () => {
+  await loadData()
 })
 
 function exportCsv() {
@@ -92,7 +99,7 @@ const columns: TableColumn<Month>[] = [
       </UCard>
     </div>
 
-    <UTable :data="months" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" />
+    <UTable :data="months" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" :loading="loading" />
 
     <div class="flex items-center justify-between mt-4">
       <div class="flex items-center gap-2">

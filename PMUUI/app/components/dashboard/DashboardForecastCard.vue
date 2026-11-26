@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { apiFetch } from "~/composables/useApiFetch";
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 
 const forecasts = ref<
   {
@@ -12,9 +12,15 @@ const forecasts = ref<
     weather: any;
   }[]
 >([]);
+const loading = ref(true);
 
 onMounted(async () => {
-  forecasts.value = (await apiFetch("/v1/forecasts?page=1&per_page=4", { parseJson: true })) as any[];
+  loading.value = true
+  try {
+    forecasts.value = (await apiFetch("/v1/forecasts?page=1&per_page=4", { parseJson: true })) as any[];
+  } finally {
+    loading.value = false
+  }
 });
 
 const weatherLabel = (w: any) => {
@@ -33,7 +39,10 @@ const currency = (v: number) =>
 <template>
   <UCard>
     <template #header>Revenue Forecast</template>
-    <div v-if="forecasts.length" class="space-y-4">
+    <div v-if="loading" class="space-y-4">
+      <div v-for="i in 4" :key="i" class="h-12 bg-gray-200 rounded animate-pulse" />
+    </div>
+    <div v-else-if="forecasts.length" class="space-y-4">
       <div v-for="f in forecasts.slice(0, 4)" :key="f.id" class="flex items-center justify-between py-2 border-b last:border-0">
         <div>
           <p class="text-sm font-medium">{{ new Date(f.forecast_date).toLocaleDateString("en-US", { month: "short", year: "numeric" }) }}</p>

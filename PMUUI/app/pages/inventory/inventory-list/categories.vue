@@ -12,9 +12,11 @@ definePageMeta({
 const UBadge = resolveComponent('UBadge')
 
 const categories = ref<any[]>([])
+const loading = ref(false)
 const { page, pageSize, pageSizeNumber, goToPageInput, tablePagination, totalPages, handleGoToPage } = useTablePagination(() => categories.value.length)
 
 onMounted(async () => {
+  loading.value = true
   const items = ((await apiFetch('/v1/inventory/items', { parseJson: true })) as any).data
   const counts: Record<string, { count: number; quantity: number; low_stock: number }> = {}
   for (const it of items) {
@@ -36,6 +38,7 @@ onMounted(async () => {
     quantity: data.quantity,
     low_stock: data.low_stock,
   }))
+  loading.value = false
 })
 
 type Category = {
@@ -77,7 +80,7 @@ const columns: TableColumn<Category>[] = [
   <div class="p-6 space-y-5">
     <h1 class="text-2xl font-bold">Inventory Categories</h1>
 
-    <UTable :data="categories" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination">
+    <UTable :data="categories" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" :loading="loading">
       <template #action-cell="{ row }">
         <UButton size="xs" :to="`/inventory/inventory-list/stocks`" icon="i-lucide-eye" ></UButton>
       </template>

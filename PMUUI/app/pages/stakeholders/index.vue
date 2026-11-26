@@ -358,7 +358,7 @@ const columns: TableColumn<Stakeholder>[] = [
   <div class="p-6 space-y-5">
     <div class="flex justify-between items-center gap-4 flex-wrap">
       <div class="flex flex-col">
-        <h1 class="text-2xl font-bold mb-3">Stakeholders</h1>
+        <!-- <h1 class="text-2xl font-bold mb-3">Stakeholders</h1> -->
         <UInput v-model="searchQuery" placeholder="Search stakeholders..." icon="i-lucide-search" class="max-w-xs"
           @keyup.enter="refresh" />
       </div>

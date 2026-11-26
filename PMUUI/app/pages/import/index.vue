@@ -67,7 +67,7 @@ onMounted(() => {
 <template>
   <div class="p-6 space-y-6">
     <div>
-      <h1 class="text-2xl font-bold">Historical Data Import</h1>
+      <!-- <h1 class="text-2xl font-bold">Historical Data Import</h1> -->
       <p class="text-slate-500">Import CSV or Excel (.xlsx) logbooks into the system.</p>
     </div>
 
