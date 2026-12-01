@@ -5,6 +5,7 @@ import { onMounted, h, computed, watch } from "vue";
 import { ref } from "vue";
 import { usePermissions } from "~/composables/usePermissions";
 import { useTablePagination } from "~/composables/useTablePagination";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -80,6 +81,10 @@ const columns: TableColumn<AuditLog>[] = [
       >
         Export
       </UButton>
+    </div>
+
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
     <UTable

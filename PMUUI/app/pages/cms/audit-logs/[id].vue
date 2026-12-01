@@ -2,6 +2,7 @@
 import { apiFetch } from '~/composables/useApiFetch'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
   layout: "dashboard",
@@ -62,8 +63,8 @@ function diffFields(oldVals: any, newVals: any): string[] {
       <h1 class="text-2xl font-bold">Audit Log Details</h1>
     </div>
 
-    <div v-if="loading" class="flex justify-center py-10">
-      <UButton loading variant="ghost" />
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
     <div v-else-if="!log" class="text-center text-slate-500 py-10">

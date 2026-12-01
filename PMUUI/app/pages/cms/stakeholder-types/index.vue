@@ -8,6 +8,7 @@ import { getPaginationRowModel } from "@tanstack/vue-table";
 import { useTablePagination } from "~/composables/useTablePagination";
 import { useToast } from "#imports";
 import { useRouteRefresh } from "~/composables/useRouteRefresh";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -152,6 +153,10 @@ const columns: TableColumn<StakeholderType>[] = [
       >
         Add Type
       </UButton>
+    </div>
+
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
     <UTable

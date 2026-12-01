@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { apiFetch } from "~/composables/useApiFetch";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -95,7 +96,11 @@ async function downloadReport(endpoint: string, type: string, dateMonthYear: str
       <p class="text-slate-500">Generate and download transaction records reports.</p>
     </div>
 
-    <div class="grid gap-6 md:grid-cols-3">
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
+    </div>
+
+    <div v-else class="grid gap-6 md:grid-cols-3">
       <!-- Daily -->
       <UCard>
         <template #header>

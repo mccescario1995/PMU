@@ -16,30 +16,17 @@ const props = withDefaults(defineProps<Props>(), {
 const wrapperStyle = computed(() => ({
   width: `${props.size}px`,
   height: `${props.size}px`,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-}))
-
-const spinnerStyle = computed(() => ({
-  animation: 'loading-rotate 1.4s linear infinite',
-  width: '100%',
-  height: '100%',
 }))
 
 const pathStyle = computed(() => ({
   stroke: props.color,
   strokeWidth: `${props.thickness}px`,
-  strokeDasharray: '90, 150',
-  strokeDashoffset: '0',
-  animation: 'loading-dash 1.4s ease-in-out infinite',
-  strokeLinecap: 'round',
 }))
 </script>
 
 <template>
-  <div class="loading-wrapper" :style="wrapperStyle">
-    <svg class="loading-spinner" :style="spinnerStyle" viewBox="0 0 50 50">
+  <div class="loading-wrapper" :style="wrapperStyle" role="status" aria-label="Loading">
+    <svg class="loading-spinner" viewBox="0 0 50 50">
       <circle
         class="loading-path"
         :style="pathStyle"
@@ -47,16 +34,35 @@ const pathStyle = computed(() => ({
         cy="25"
         r="20"
         fill="none"
-        stroke-width="4"
-        stroke-miterlimit="10"
       />
     </svg>
   </div>
 </template>
 
 <style scoped>
+.loading-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.loading-spinner {
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+  animation: loading-rotate 1.4s linear infinite;
+}
+
+.loading-path {
+  stroke-linecap: round;
+  stroke-dasharray: 90, 150;
+  stroke-dashoffset: 0;
+  animation: loading-dash 1.4s ease-in-out infinite;
+}
+
 @keyframes loading-rotate {
-  100% {
+  to {
     transform: rotate(360deg);
   }
 }
@@ -74,13 +80,5 @@ const pathStyle = computed(() => ({
     stroke-dasharray: 90, 150;
     stroke-dashoffset: -124;
   }
-}
-
-.loading-wrapper {
-  flex-shrink: 0;
-}
-
-.loading-spinner {
-  transform-origin: center center;
 }
 </style>

@@ -2,6 +2,7 @@
 import { useAuth } from "~/composables/useAuth";
 import { useRouter } from "#imports";
 import { ref } from "vue";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -10,7 +11,7 @@ definePageMeta({
 const { user } = useAuth();
 const router = useRouter();
 
-const saving = ref(false)
+const saving = ref(false);
 
 const form = reactive({
   orgName: "PMU Pasacao",
@@ -23,13 +24,13 @@ const form = reactive({
 });
 
 async function save() {
-  saving.value = true
+  saving.value = true;
   try {
     // TODO: Replace with actual API call
     console.log(form);
-    await new Promise(r => setTimeout(r, 500)) // Simulate API call
+    await new Promise((r) => setTimeout(r, 500)); // Simulate API call
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 
@@ -39,7 +40,9 @@ function goToChangePassword() {
 
 function goToForgotPassword() {
   const email = user.value?.email || "";
-  router.push(`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`);
+  router.push(
+    `/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`,
+  );
 }
 </script>
 
@@ -50,7 +53,11 @@ function goToForgotPassword() {
       <p class="text-slate-500">Manage port profile and fee configuration.</p>
     </div>
 
-    <UForm :state="form" @submit="save" class="space-y-4">
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
+    </div>
+
+    <UForm v-else :state="form" @submit="save" class="space-y-4">
       <UCard>
         <template #header> Organization </template>
         <UFormField label="Organization Name">
@@ -70,11 +77,17 @@ function goToForgotPassword() {
       <UCard>
         <template #header> Security </template>
         <UFormField label="Change Password" class="mb-3">
-          <UButton variant="outline" color="primary" @click="goToChangePassword">
+          <UButton
+            variant="outline"
+            color="primary"
+            @click="goToChangePassword"
+          >
             Change Password
           </UButton>
           <template #hint>
-            <p class="text-xs text-slate-500">Update your account password (requires current password).</p>
+            <p class="text-xs text-slate-500">
+              Update your account password (requires current password).
+            </p>
           </template>
         </UFormField>
         <!-- <UFormField label="Forgot Password" class="mb-3">

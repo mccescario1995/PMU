@@ -5,12 +5,13 @@ import { onMounted, h } from "vue";
 import { useTablePagination } from "~/composables/useTablePagination";
 import { UPopover, UTooltip } from "#components";
 import { useRouteRefresh } from "~/composables/useRouteRefresh";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
 });
 
-const { registerRefresh } = useRouteRefresh()
+const { registerRefresh } = useRouteRefresh();
 
 const {
   page,
@@ -42,8 +43,8 @@ const {
 });
 
 onMounted(() => {
-  registerRefresh(refresh)
-})
+  registerRefresh(refresh);
+});
 
 function formatChanges(value: any): string {
   if (!value) return "No changes recorded";
@@ -89,20 +90,21 @@ const columns: TableColumn<any>[] = [
   //   header: "Log #",
   //   cell: ({ row }) => `#${row.getValue("id")}`,
   // },
-{
-      accessorKey: "user",
-      header: "Performed By",
-      cell: ({ row }) => {
-        const user = row.original.user;
-        if (!user) return "System";
-        const roles = (user.roles || [])
-          .map(r => (typeof r === "string" ? r : r?.name))
+  {
+    accessorKey: "user",
+    header: "Performed By",
+    cell: ({ row }) => {
+      const user = row.original.user;
+      if (!user) return "System";
+      const roles =
+        (user.roles || [])
+          .map((r) => (typeof r === "string" ? r : r?.name))
           .filter(Boolean)
-          .map(r => r.charAt(0).toUpperCase() + r.slice(1))
+          .map((r) => r.charAt(0).toUpperCase() + r.slice(1))
           .join(", ") || "No Roles";
-        return `${user.name} (${roles})`;
-      },
+      return `${user.name} (${roles})`;
     },
+  },
   {
     accessorKey: "action",
     header: "Action Taken",
@@ -195,39 +197,58 @@ const columns: TableColumn<any>[] = [
     <div>
       <!-- <h1 class="text-2xl font-bold">Audit Logs</h1> -->
       <p class="text-slate-500 mt-1">
-        View a history of all changes made in the system. Each entry shows who made a change, what was changed, and when it happened.
+        View a history of all changes made in the system. Each entry shows who
+        made a change, what was changed, and when it happened.
       </p>
     </div>
 
-    <UTable :data="data" :columns="columns" :loading="loading" />
-
-    <div class="flex items-center justify-between mt-4">
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Rows per page:</span>
-        <USelect v-model="pageSize" :items="[5, 10, 20, 30, 50]" class="w-20" />
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Go to page:</span>
-        <UInput
-          v-model="goToPageInput"
-          type="number"
-          :min="1"
-          :max="totalPages"
-          class="w-16"
-          @keyup.enter="handleGoToPage"
-        />
-        <UButton size="sm" @click="handleGoToPage">Go</UButton>
-      </div>
-      <UPagination
-        :total="totalItems"
-        v-model:page="page"
-        :items-per-page="pageSizeNumber"
-      />
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
-    <div class="pt-4 border-t border-slate-200 text-sm text-slate-500 space-y-1">
-      <p><strong>Tip:</strong> Click on "Previous Values" or "New Values" to see full details when truncated.</p>
-      <p><strong>Actions:</strong> Created = New record added | Updated = Existing record modified | Deleted = Record removed</p>
+    <div v-else>
+      <UTable :data="data" :columns="columns" :loading="loading" />
+
+      <div class="flex items-center justify-between mt-4">
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Rows per page:</span>
+          <USelect
+            v-model="pageSize"
+            :items="[5, 10, 20, 30, 50]"
+            class="w-20"
+          />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Go to page:</span>
+          <UInput
+            v-model="goToPageInput"
+            type="number"
+            :min="1"
+            :max="totalPages"
+            class="w-16"
+            @keyup.enter="handleGoToPage"
+          />
+          <UButton size="sm" @click="handleGoToPage">Go</UButton>
+        </div>
+        <UPagination
+          :total="totalItems"
+          v-model:page="page"
+          :items-per-page="pageSizeNumber"
+        />
+      </div>
+
+      <div
+        class="pt-4 border-t border-slate-200 text-sm text-slate-500 space-y-1"
+      >
+        <p>
+          <strong>Tip:</strong> Click on "Previous Values" or "New Values" to
+          see full details when truncated.
+        </p>
+        <p>
+          <strong>Actions:</strong> Created = New record added | Updated =
+          Existing record modified | Deleted = Record removed
+        </p>
+      </div>
     </div>
   </div>
 </template>

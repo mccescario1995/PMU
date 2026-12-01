@@ -8,6 +8,7 @@ import { useTablePagination } from "~/composables/useTablePagination";
 import type { SelectItem } from "@nuxt/ui";
 import { useToast } from "#imports";
 import { useRouteRefresh } from "~/composables/useRouteRefresh";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -335,6 +336,10 @@ const userStatus = ref<SelectItem[]>([
 
 <template>
   <div class="p-6 space-y-5">
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
+    </div>
+
     <div class="flex items-center justify-between">
       <div>
         <!-- <h1 class="text-2xl font-bold">Access Control</h1> -->

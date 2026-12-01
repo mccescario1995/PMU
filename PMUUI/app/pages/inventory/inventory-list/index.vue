@@ -7,6 +7,7 @@ import { usePermissions } from "~/composables/usePermissions";
 import { useTablePagination } from "~/composables/useTablePagination";
 import { useToast } from "#imports";
 import { useRouteRefresh } from "~/composables/useRouteRefresh";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -14,7 +15,7 @@ definePageMeta({
 
 const { can } = usePermissions();
 const toast = useToast();
-const { registerRefresh } = useRouteRefresh()
+const { registerRefresh } = useRouteRefresh();
 
 const UBadge = resolveComponent("UBadge");
 const UButton = resolveComponent("UButton");
@@ -46,13 +47,14 @@ const {
       per_page: pageSize.toString(),
     });
     if (searchName.value) params.append("name", searchName.value);
-    if (searchStatus.value && searchStatus.value !== "all") params.append("status", searchStatus.value);
-    if (searchCategory.value && searchCategory.value !== "all") params.append("category", searchCategory.value);
+    if (searchStatus.value && searchStatus.value !== "all")
+      params.append("status", searchStatus.value);
+    if (searchCategory.value && searchCategory.value !== "all")
+      params.append("category", searchCategory.value);
 
-    const result = await apiFetch(
-      `/v1/inventory/items?${params.toString()}`,
-      { parseJson: true },
-    );
+    const result = await apiFetch(`/v1/inventory/items?${params.toString()}`, {
+      parseJson: true,
+    });
     return { data: result.data, total: result.meta.total };
   },
 });
@@ -63,8 +65,8 @@ watch([searchName, searchStatus, searchCategory], () => {
 });
 
 onMounted(() => {
-  registerRefresh(refresh)
-})
+  registerRefresh(refresh);
+});
 
 type Inventory = {
   id: number;
@@ -115,19 +117,33 @@ const columns: TableColumn<Inventory>[] = [
     header: "Quantity",
     cell: ({ row }) => {
       const item = row.original as Inventory;
+      const hasPermission = can("adjust inventory adjustments");
+
+      if (!hasPermission) {
+        return h(
+          "span",
+          { class: "flex items-center gap-1" },
+          `${item.quantity ?? 0} ${item.unit}`,
+        );
+      }
+
       const id = item.id;
       const draft = qtyDraft.value[id];
       const display = draft !== undefined ? draft : String(item.quantity ?? 0);
       const saving = !!qtySaving.value[id];
 
       return h("div", { class: "flex items-center gap-1" }, [
-        h(UButton, {
-          size: "xs",
-          variant: "ghost",
-          class: "p-0 w-6 h-6 flex items-center justify-center",
-          disabled: (item.quantity ?? 0) <= 0 || saving,
-          onClick: () => adjustQuantity(item, -1),
-        }, () => h("span", { class: "text-lg leading-none" }, "−")),
+        h(
+          UButton,
+          {
+            size: "xs",
+            variant: "ghost",
+            class: "p-0 w-6 h-6 flex items-center justify-center",
+            disabled: (item.quantity ?? 0) <= 0 || saving,
+            onClick: () => adjustQuantity(item, -1),
+          },
+          () => h("span", { class: "text-lg leading-none" }, "−"),
+        ),
         h(UInput, {
           type: "number",
           min: 0,
@@ -148,13 +164,17 @@ const columns: TableColumn<Inventory>[] = [
             }
           },
         }),
-        h(UButton, {
-          size: "xs",
-          variant: "ghost",
-          class: "p-0 w-6 h-6 flex items-center justify-center",
-          disabled: saving,
-          onClick: () => adjustQuantity(item, 1),
-        }, () => h("span", { class: "text-lg leading-none" }, "+")),
+        h(
+          UButton,
+          {
+            size: "xs",
+            variant: "ghost",
+            class: "p-0 w-6 h-6 flex items-center justify-center",
+            disabled: saving,
+            onClick: () => adjustQuantity(item, 1),
+          },
+          () => h("span", { class: "text-lg leading-none" }, "+"),
+        ),
       ]);
     },
   },
@@ -196,9 +216,9 @@ const columns: TableColumn<Inventory>[] = [
 ];
 
 const categoryOptions: SelectItem[] = [
-  { label: 'Equipment', value: 'Equipment' },
-  { label: 'Materials', value: 'Materials' },
-  { label: 'Office Supplies', value: 'Office Supplies' },
+  { label: "Equipment", value: "Equipment" },
+  { label: "Materials", value: "Materials" },
+  { label: "Office Supplies", value: "Office Supplies" },
 ];
 
 const statusOptions: SelectItem[] = [
@@ -274,11 +294,11 @@ async function save() {
   try {
     // Map category to category_type
     const categoryTypeMap: Record<string, string> = {
-      'Equipment': 'equipment',
-      'Materials': 'materials',
-      'Office Supplies': 'supplies',
+      Equipment: "equipment",
+      Materials: "materials",
+      "Office Supplies": "supplies",
     };
-    const category_type = categoryTypeMap[form.category] || 'supplies';
+    const category_type = categoryTypeMap[form.category] || "supplies";
 
     const usage = Number(form.average_daily_usage ?? 0);
     const autoMinStock = computeMinStock(usage);
@@ -305,7 +325,10 @@ async function save() {
     showModal.value = false;
   } catch (e: any) {
     toast.add({
-      title: modalMode.value === "edit" ? "Failed to update item" : "Failed to create item",
+      title:
+        modalMode.value === "edit"
+          ? "Failed to update item"
+          : "Failed to create item",
       description: e.message ?? "Please try again.",
       color: "error",
     });
@@ -359,7 +382,10 @@ async function adjustQuantity(row: any, delta: number) {
       body: JSON.stringify({ quantity, minimum_stock: autoMinStock }),
       parseJson: true,
     });
-    toast.add({ title: `Quantity ${delta > 0 ? "increased" : "decreased"}`, color: "success" });
+    toast.add({
+      title: `Quantity ${delta > 0 ? "increased" : "decreased"}`,
+      color: "success",
+    });
     await refresh();
   } catch (e: any) {
     toast.add({
@@ -380,7 +406,10 @@ async function commitQuantity(row: any) {
   const parsed = Number(draft);
   if (!Number.isFinite(parsed) || parsed < 0 || !Number.isInteger(parsed)) {
     delete qtyDraft.value[id];
-    toast.add({ title: "Quantity must be a whole number (0 or more)", color: "warning" });
+    toast.add({
+      title: "Quantity must be a whole number (0 or more)",
+      color: "warning",
+    });
     return;
   }
 
@@ -437,7 +466,11 @@ async function commitQuantity(row: any) {
 
     <div class="flex gap-4 mb-4 flex-wrap">
       <UFormField label="Search by Name" class="w-64">
-        <UInput v-model="searchName" placeholder="Item name..." class="w-full" />
+        <UInput
+          v-model="searchName"
+          placeholder="Item name..."
+          class="w-full"
+        />
       </UFormField>
       <UFormField label="Filter by Status" class="w-48">
         <USelect
@@ -467,139 +500,182 @@ async function commitQuantity(row: any) {
       </UFormField>
     </div>
 
-    <UTable :data="data" :columns="columns" :loading="loading">
-      <template #action-cell="{ row }">
-        <UButton
-          class="me-2"
-          v-if="can('view inventory')"
-          size="xs"
-          color="info"
-          variant="ghost"
-          @click="openView(row.original)"
-          icon="i-lucide-eye"
-        ></UButton>
-        <UButton
-          class="me-2"
-          v-if="can('edit inventory')"
-          size="xs"
-          color="info"
-          @click="openEdit(row.original)"
-          icon="i-lucide-edit"
-        ></UButton>
-        <UButton
-          v-if="can('delete inventory')"
-          size="xs"
-          color="error"
-          @click="confirmDelete(row.original)"
-          icon="i-lucide-trash"
-        ></UButton>
-      </template>
-    </UTable>
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
+    </div>
 
-    <div class="flex items-center justify-between mt-4">
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Rows per page:</span>
-        <USelect v-model="pageSize" :items="[5, 10, 20, 30, 50]" class="w-20" />
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Go to page:</span>
-        <UInput
-          v-model="goToPageInput"
-          type="number"
-          :min="1"
-          :max="totalPages"
-          class="w-16"
-          @keyup.enter="handleGoToPage"
+    <div v-else>
+      <UTable :data="data" :columns="columns" :loading="loading">
+        <template #action-cell="{ row }">
+          <UButton
+            class="me-2"
+            v-if="can('view inventory')"
+            size="xs"
+            color="info"
+            variant="ghost"
+            @click="openView(row.original)"
+            icon="i-lucide-eye"
+          ></UButton>
+          <UButton
+            class="me-2"
+            v-if="can('edit inventory')"
+            size="xs"
+            color="info"
+            @click="openEdit(row.original)"
+            icon="i-lucide-edit"
+          ></UButton>
+          <UButton
+            v-if="can('delete inventory')"
+            size="xs"
+            color="error"
+            @click="confirmDelete(row.original)"
+            icon="i-lucide-trash"
+          ></UButton>
+        </template>
+      </UTable>
+
+      <div class="flex items-center justify-between mt-4">
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Rows per page:</span>
+          <USelect
+            v-model="pageSize"
+            :items="[5, 10, 20, 30, 50]"
+            class="w-20"
+          />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Go to page:</span>
+          <UInput
+            v-model="goToPageInput"
+            type="number"
+            :min="1"
+            :max="totalPages"
+            class="w-16"
+            @keyup.enter="handleGoToPage"
+          />
+          <UButton size="sm" @click="handleGoToPage">Go</UButton>
+        </div>
+        <UPagination
+          :total="totalItems"
+          v-model:page="page"
+          :items-per-page="pageSizeNumber"
         />
-        <UButton size="sm" @click="handleGoToPage">Go</UButton>
       </div>
-      <UPagination
-        :total="totalItems"
-        v-model:page="page"
-        :items-per-page="pageSizeNumber"
-      />
     </div>
 
     <UModal v-model:open="showModal">
-        <template #header>
-          {{
-            modalMode === "view"
-              ? "View Inventory Item"
-              : modalMode === "edit"
-                ? "Edit Inventory Item"
-                : "New Inventory Item"
-          }}
-        </template>
-        <template #body>
-          <div class="space-y-4">
-            <UFormField label="Item Name" class="mb-3">
-              <UInput v-model="form.item_name" :disabled="modalMode === 'view'" class="w-full" />
-            </UFormField>
+      <template #header>
+        {{
+          modalMode === "view"
+            ? "View Inventory Item"
+            : modalMode === "edit"
+              ? "Edit Inventory Item"
+              : "New Inventory Item"
+        }}
+      </template>
+      <template #body>
+        <div class="space-y-4">
+          <UFormField label="Item Name" class="mb-3">
+            <UInput
+              v-model="form.item_name"
+              :disabled="modalMode === 'view'"
+              class="w-full"
+            />
+          </UFormField>
 
-            <UFormField label="Category" class="mb-3">
-              <USelect
-                v-model="form.category"
-                :items="categoryOptions"
-                class="w-full"
+          <UFormField label="Category" class="mb-3">
+            <USelect
+              v-model="form.category"
+              :items="categoryOptions"
+              class="w-full"
+              :disabled="modalMode === 'view'"
+            />
+          </UFormField>
+
+          <div class="flex">
+            <UFormField label="Quantity" class="mb-3 w-full mr-3">
+              <UInput
+                type="number"
+                v-model="form.quantity"
                 :disabled="modalMode === 'view'"
+                class="w-full"
               />
             </UFormField>
 
-            <div class="flex">
-              <UFormField label="Quantity" class="mb-3 w-full mr-3">
-                <UInput type="number" v-model="form.quantity" :disabled="modalMode === 'view'" class="w-full" />
-              </UFormField>
-
-              <UFormField label="Unit" class="mb-3 w-full">
-                <UInput v-model="form.unit" :disabled="modalMode === 'view'" class="w-full" />
-              </UFormField>
-            </div>
-
-            <div class="flex">
-              <UFormField label="Minimum Stock" class="mb-3 w-full mr-3">
-                <UInput type="number" v-model="form.minimum_stock" :disabled="true" class="w-full" />
-              </UFormField>
-
-              <UFormField label="Restock Quantity" class="mb-3 w-full mr-3">
-                <UInput type="number" v-model="form.reorder_quantity" :disabled="modalMode === 'view'" class="w-full" />
-              </UFormField>
-
-              <UFormField label="Avg Daily Usage" class="mb-3 w-full">
-                <UInput type="number" step="0.01" v-model="form.average_daily_usage" :disabled="modalMode === 'view'" class="w-full" />
-              </UFormField>
-            </div>
-
-            <UFormField label="Status" class="mb-3">
-              <USelect
-                v-model="form.status"
-                :items="statusOptions"
-                class="w-full"
+            <UFormField label="Unit" class="mb-3 w-full">
+              <UInput
+                v-model="form.unit"
                 :disabled="modalMode === 'view'"
+                class="w-full"
               />
             </UFormField>
           </div>
-        </template>
-        <template #footer>
-          <div class="flex justify-end gap-2">
-            <UButton variant="ghost" @click="showModal = false">Close</UButton>
-            <UButton v-if="modalMode !== 'view'" @click="save" :loading="saving">
-              Save
-            </UButton>
+
+          <div class="flex">
+            <UFormField label="Minimum Stock" class="mb-3 w-full mr-3">
+              <UInput
+                type="number"
+                v-model="form.minimum_stock"
+                :disabled="true"
+                class="w-full"
+              />
+            </UFormField>
+
+            <UFormField label="Restock Quantity" class="mb-3 w-full mr-3">
+              <UInput
+                type="number"
+                v-model="form.reorder_quantity"
+                :disabled="modalMode === 'view'"
+                class="w-full"
+              />
+            </UFormField>
+
+            <UFormField label="Avg Daily Usage" class="mb-3 w-full">
+              <UInput
+                type="number"
+                step="0.01"
+                v-model="form.average_daily_usage"
+                :disabled="modalMode === 'view'"
+                class="w-full"
+              />
+            </UFormField>
           </div>
-        </template>
+
+          <UFormField label="Status" class="mb-3">
+            <USelect
+              v-model="form.status"
+              :items="statusOptions"
+              class="w-full"
+              :disabled="modalMode === 'view'"
+            />
+          </UFormField>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <UButton variant="ghost" @click="showModal = false">Close</UButton>
+          <UButton v-if="modalMode !== 'view'" @click="save" :loading="saving">
+            Save
+          </UButton>
+        </div>
+      </template>
     </UModal>
 
     <UModal v-model:open="showDeleteModal">
-      <template #header>
-        Confirm Delete
-      </template>
+      <template #header> Confirm Delete </template>
       <template #body>
         <p class="text-center">Are you sure you want to delete this item?</p>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton variant="ghost" @click="showDeleteModal = false">Cancel</UButton>
-          <UButton color="error" @click="remove(deletingItem)" :loading="deleting">
+          <UButton variant="ghost" @click="showDeleteModal = false"
+            >Cancel</UButton
+          >
+          <UButton
+            color="error"
+            @click="remove(deletingItem)"
+            :loading="deleting"
+          >
             Delete
           </UButton>
         </div>

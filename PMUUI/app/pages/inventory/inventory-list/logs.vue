@@ -3,6 +3,7 @@ import type { TableColumn } from '@nuxt/ui'
 import { apiFetch } from '~/composables/useApiFetch'
 import { onMounted, ref, computed, watch } from 'vue'
 import { useTablePagination } from '~/composables/useTablePagination'
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
   layout: "dashboard",
@@ -31,6 +32,10 @@ const columns: TableColumn<any>[] = [
     <div>
       <h1 class="text-2xl font-bold">Inventory Logs</h1>
       <p class="text-slate-500">History of all stock movements.</p>
+    </div>
+
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
     <UTable :data="data" :columns="columns" :loading="loading">

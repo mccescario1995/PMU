@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import type { TableColumn } from "@nuxt/ui";
 import { apiFetch } from "~/composables/useApiFetch";
-import { onMounted, onUnmounted, ref, computed, watch, h, reactive, nextTick } from "vue";
+import {
+  onMounted,
+  onUnmounted,
+  ref,
+  computed,
+  watch,
+  h,
+  reactive,
+  nextTick,
+} from "vue";
 import { usePermissions } from "~/composables/usePermissions";
 import { useTablePagination } from "~/composables/useTablePagination";
 import { useToast } from "#imports";
 import type { SelectItem } from "@nuxt/ui";
 import * as XLSX from "xlsx";
 import { useRouteRefresh } from "~/composables/useRouteRefresh";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -15,11 +25,11 @@ definePageMeta({
 
 const { can } = usePermissions();
 const toast = useToast();
-const { registerRefresh } = useRouteRefresh()
+const { registerRefresh } = useRouteRefresh();
 
 onMounted(() => {
   loadTypes();
-  registerRefresh(refresh)
+  registerRefresh(refresh);
 });
 
 const stakeholders = ref<any[]>([]);
@@ -91,12 +101,18 @@ async function checkOrAvailability(value: string) {
   }
   const isEditOrView = modalMode.value === "edit" || modalMode.value === "view";
   const excludeType = isEditOrView ? "stakeholder" : undefined;
-  const excludeId = isEditOrView && editingStakeholder.value ? editingStakeholder.value.id : undefined;
+  const excludeId =
+    isEditOrView && editingStakeholder.value
+      ? editingStakeholder.value.id
+      : undefined;
   const params = new URLSearchParams({ or_number: value });
   if (excludeType) params.set("exclude_type", excludeType);
   if (excludeId) params.set("exclude_id", String(excludeId));
   try {
-    const result = await apiFetch(`/v1/check-or-availability?${params.toString()}`, { parseJson: true });
+    const result = await apiFetch(
+      `/v1/check-or-availability?${params.toString()}`,
+      { parseJson: true },
+    );
     orConflict.value = result.available ? null : result.conflict;
   } catch {
     orConflict.value = null;
@@ -113,12 +129,16 @@ watch(
     }
     // Validate 7 digits
     if (value && !/^\d{7}$/.test(value)) {
-      if (!formErrors.value.includes("Official receipt must be exactly 7 digits")) {
+      if (
+        !formErrors.value.includes("Official receipt must be exactly 7 digits")
+      ) {
         formErrors.value.push("Official receipt must be exactly 7 digits");
       }
     } else {
       // Remove the 7-digit error if valid
-      formErrors.value = formErrors.value.filter(e => e !== "Official receipt must be exactly 7 digits");
+      formErrors.value = formErrors.value.filter(
+        (e) => e !== "Official receipt must be exactly 7 digits",
+      );
     }
     // Debounce OR availability check
     if (value && /^\d{7}$/.test(value)) {
@@ -181,13 +201,15 @@ watch(
   () => orConflict.value,
   (conflict) => {
     if (conflict) {
-      const msg = `Official receipt already used by ${conflict.type === 'stakeholder' ? 'Stakeholder' : 'Transaction'}: ${conflict.name}`;
+      const msg = `Official receipt already used by ${conflict.type === "stakeholder" ? "Stakeholder" : "Transaction"}: ${conflict.name}`;
       if (!formErrors.value.includes(msg)) {
         formErrors.value.push(msg);
       }
     } else {
       // Remove any OR conflict messages
-      formErrors.value = formErrors.value.filter(e => !e.startsWith("Official receipt already used by"));
+      formErrors.value = formErrors.value.filter(
+        (e) => !e.startsWith("Official receipt already used by"),
+      );
     }
   },
 );
@@ -195,7 +217,9 @@ watch(
 async function loadTypes() {
   if (typesLoaded.value) return;
   const allTypes = (
-    (await apiFetch("/v1/dropdowns/stakeholder-types", { parseJson: true })) as any
+    (await apiFetch("/v1/dropdowns/stakeholder-types", {
+      parseJson: true,
+    })) as any
   ).data;
   const existing = new Map(types.value.map((t: any) => [t.id, t]));
   for (const t of allTypes) {
@@ -224,7 +248,8 @@ function openView(row: any) {
   modalMode.value = "view";
   editingStakeholder.value = row;
   form.name = row.name != null ? String(row.name) : "";
-  form.official_receipt = row.official_receipt != null ? String(row.official_receipt) : null;
+  form.official_receipt =
+    row.official_receipt != null ? String(row.official_receipt) : null;
   form.stakeholder_type_id = row.stakeholder_type_id;
   form.status = row.status ?? "active";
   formErrors.value = [];
@@ -237,7 +262,8 @@ function openEdit(row: any) {
   modalMode.value = "edit";
   editingStakeholder.value = row;
   form.name = row.name != null ? String(row.name) : "";
-  form.official_receipt = row.official_receipt != null ? String(row.official_receipt) : null;
+  form.official_receipt =
+    row.official_receipt != null ? String(row.official_receipt) : null;
   form.stakeholder_type_id = row.stakeholder_type_id;
   form.status = row.status ?? "active";
   formErrors.value = [];
@@ -253,9 +279,9 @@ async function save() {
     // Create payload with official_receipt as string for API
     const payload = {
       ...form,
-      official_receipt: String(form.official_receipt ?? '')
+      official_receipt: String(form.official_receipt ?? ""),
     };
-    
+
     if (modalMode.value === "edit" && editingStakeholder.value) {
       await apiFetch(`/v1/stakeholders/${editingStakeholder.value.id}`, {
         method: "PUT",
@@ -277,7 +303,10 @@ async function save() {
     refresh();
   } catch (e: any) {
     toast.add({
-      title: modalMode.value === "edit" ? "Failed to update stakeholder" : "Failed to create stakeholder",
+      title:
+        modalMode.value === "edit"
+          ? "Failed to update stakeholder"
+          : "Failed to create stakeholder",
       description: "Please try again.",
       color: "error",
     });
@@ -307,7 +336,10 @@ function exportToExcel() {
   const ws = XLSX.utils.json_to_sheet(exportData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Stakeholders");
-  XLSX.writeFile(wb, `stakeholders_${new Date().toISOString().split('T')[0]}.xlsx`);
+  XLSX.writeFile(
+    wb,
+    `stakeholders_${new Date().toISOString().split("T")[0]}.xlsx`,
+  );
 }
 
 type Stakeholder = {
@@ -335,7 +367,11 @@ const columns: TableColumn<Stakeholder>[] = [
     header: "Type",
     cell: ({ row }) => {
       const typeName = row.original.stakeholder_type?.name ?? "Unknown";
-      return h("UBadge", { class: "capitalize", variant: "subtle", color: "primary" }, () => typeName);
+      return h(
+        "UBadge",
+        { class: "capitalize", variant: "subtle", color: "primary" },
+        () => typeName,
+      );
     },
   },
   {
@@ -344,7 +380,11 @@ const columns: TableColumn<Stakeholder>[] = [
     cell: ({ row }) => {
       const status = row.getValue("status");
       const color = status === "active" ? "success" : "error";
-      return h("UBadge", { class: "capitalize", variant: "subtle", color }, () => status);
+      return h(
+        "UBadge",
+        { class: "capitalize", variant: "subtle", color },
+        () => status,
+      );
     },
   },
   {
@@ -359,51 +399,113 @@ const columns: TableColumn<Stakeholder>[] = [
     <div class="flex justify-between items-center gap-4 flex-wrap">
       <div class="flex flex-col">
         <!-- <h1 class="text-2xl font-bold mb-3">Stakeholders</h1> -->
-        <UInput v-model="searchQuery" placeholder="Search stakeholders..." icon="i-lucide-search" class="max-w-xs"
-          @keyup.enter="refresh" />
+        <UInput
+          v-model="searchQuery"
+          placeholder="Search stakeholders..."
+          icon="i-lucide-search"
+          class="max-w-xs"
+          @keyup.enter="refresh"
+        />
       </div>
 
       <div class="flex items-center gap-2">
-        <UButton v-if="can('create stakeholders')" icon="i-lucide-plus" @click="openCreate">
+        <UButton
+          v-if="can('create stakeholders')"
+          icon="i-lucide-plus"
+          @click="openCreate"
+        >
           Add Stakeholder
         </UButton>
-        <UButton icon="i-lucide-download" @click="exportToExcel" variant="outline">
+        <UButton
+          icon="i-lucide-download"
+          @click="exportToExcel"
+          variant="outline"
+        >
           Export
         </UButton>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 mt-2">
-      <UButton v-for="type in types" :key="type.id" :label="type.name" variant="outline"
-        :color="typeFilter === String(type.id) ? 'primary' : undefined"
-        @click="typeFilter = typeFilter === String(type.id) ? null : String(type.id)" />
-      <UButton :label="'All'" variant="outline" :color="typeFilter === null ? 'primary' : undefined"
-        @click="typeFilter = null" />
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
-    <UTable :data="data" :columns="columns" :loading="loading">
-      <template #action-cell="{ row }">
-        <UButton class="me-2" v-if="can('view stakeholders')" size="xs" color="info" variant="ghost"
-          @click="openView(row.original)" icon="i-lucide-eye"></UButton>
-        <UButton class="me-2" v-if="can('edit stakeholders')" size="xs" color="secondary"
-          @click="openEdit(row.original)" icon="i-lucide-edit"></UButton>
-        <UButton v-if="can('delete stakeholders')" size="xs" color="error" @click="remove(row.original)"
-          icon="i-lucide-trash"></UButton>
-      </template>
-    </UTable>
+    <div v-else>
+      <div class="flex flex-wrap items-center gap-2 mt-2">
+        <UButton
+          v-for="type in types"
+          :key="type.id"
+          :label="type.name"
+          variant="outline"
+          :color="typeFilter === String(type.id) ? 'primary' : undefined"
+          @click="
+            typeFilter = typeFilter === String(type.id) ? null : String(type.id)
+          "
+        />
+        <UButton
+          :label="'All'"
+          variant="outline"
+          :color="typeFilter === null ? 'primary' : undefined"
+          @click="typeFilter = null"
+        />
+      </div>
 
-    <div class="flex items-center justify-between mt-4 flex-wrap gap-4">
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Rows per page:</span>
-        <USelect v-model="pageSize" :items="[5, 10, 20, 30, 50]" class="w-20" />
+      <UTable :data="data" :columns="columns" :loading="loading">
+        <template #action-cell="{ row }">
+          <UButton
+            class="me-2"
+            v-if="can('view stakeholders')"
+            size="xs"
+            color="info"
+            variant="ghost"
+            @click="openView(row.original)"
+            icon="i-lucide-eye"
+          ></UButton>
+          <UButton
+            class="me-2"
+            v-if="can('edit stakeholders')"
+            size="xs"
+            color="secondary"
+            @click="openEdit(row.original)"
+            icon="i-lucide-edit"
+          ></UButton>
+          <UButton
+            v-if="can('delete stakeholders')"
+            size="xs"
+            color="error"
+            @click="remove(row.original)"
+            icon="i-lucide-trash"
+          ></UButton>
+        </template>
+      </UTable>
+
+      <div class="flex items-center justify-between mt-4 flex-wrap gap-4">
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Rows per page:</span>
+          <USelect
+            v-model="pageSize"
+            :items="[5, 10, 20, 30, 50]"
+            class="w-20"
+          />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Go to page:</span>
+          <UInput
+            v-model="goToPageInput"
+            type="number"
+            :min="1"
+            :max="totalPages"
+            class="w-16"
+            @keyup.enter="handleGoToPage"
+          />
+          <UButton size="sm" @click="handleGoToPage">Go</UButton>
+        </div>
+        <UPagination
+          :total="totalItems"
+          v-model:page="page"
+          :items-per-page="pageSizeNumber"
+        />
       </div>
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Go to page:</span>
-        <UInput v-model="goToPageInput" type="number" :min="1" :max="totalPages" class="w-16"
-          @keyup.enter="handleGoToPage" />
-        <UButton size="sm" @click="handleGoToPage">Go</UButton>
-      </div>
-      <UPagination :total="totalItems" v-model:page="page" :items-per-page="pageSizeNumber" />
     </div>
 
     <UModal v-model:open="showModal">
@@ -418,40 +520,73 @@ const columns: TableColumn<Stakeholder>[] = [
       </template>
       <template #body>
         <div class="space-y-4">
-          <div v-if="formErrors.length > 0" class="p-3 bg-red-50 border border-red-200 rounded-lg">
+          <div
+            v-if="formErrors.length > 0"
+            class="p-3 bg-red-50 border border-red-200 rounded-lg"
+          >
             <ul class="list-disc list-inside text-red-700 text-sm space-y-1">
               <li v-for="(error, i) in formErrors" :key="i">{{ error }}</li>
             </ul>
           </div>
 
           <UFormField label="Name" class="mb-3" required>
-            <UInput v-model="form.name" :disabled="modalMode === 'view'" class="w-full" />
+            <UInput
+              v-model="form.name"
+              :disabled="modalMode === 'view'"
+              class="w-full"
+            />
           </UFormField>
 
           <UFormField label="Official Receipt" class="mb-3" required>
-            <UInput v-model="form.official_receipt" :disabled="modalMode === 'view'" class="w-full" type="number"
-              inputmode="numeric" :min="0"
-              @input="form.official_receipt = String(form.official_receipt ?? '').replace(/\D/g, '').slice(0, 7)"
-              placeholder="Enter Official Receipt" />
+            <UInput
+              v-model="form.official_receipt"
+              :disabled="modalMode === 'view'"
+              class="w-full"
+              type="number"
+              inputmode="numeric"
+              :min="0"
+              @input="
+                form.official_receipt = String(form.official_receipt ?? '')
+                  .replace(/\D/g, '')
+                  .slice(0, 7)
+              "
+              placeholder="Enter Official Receipt"
+            />
           </UFormField>
 
           <UFormField label="Stakeholder Type" class="mb-3" required>
-            <USelect v-model="form.stakeholder_type_id" :items="types" value-key="id" label-key="name" class="w-full"
-              :disabled="modalMode === 'view'" />
+            <USelect
+              v-model="form.stakeholder_type_id"
+              :items="types"
+              value-key="id"
+              label-key="name"
+              class="w-full"
+              :disabled="modalMode === 'view'"
+            />
           </UFormField>
 
           <UFormField label="Status" class="mb-3" required>
-            <USelect v-model="form.status" :items="[
-              { label: 'Active', value: 'active' },
-              { label: 'Inactive', value: 'inactive' },
-            ]" class="w-full" :disabled="modalMode === 'view'" />
+            <USelect
+              v-model="form.status"
+              :items="[
+                { label: 'Active', value: 'active' },
+                { label: 'Inactive', value: 'inactive' },
+              ]"
+              class="w-full"
+              :disabled="modalMode === 'view'"
+            />
           </UFormField>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2">
           <UButton variant="ghost" @click="showModal = false">Close</UButton>
-          <UButton v-if="modalMode !== 'view'" @click="save" :loading="saving" :disabled="!isFormValid">
+          <UButton
+            v-if="modalMode !== 'view'"
+            @click="save"
+            :loading="saving"
+            :disabled="!isFormValid"
+          >
             Save
           </UButton>
         </div>

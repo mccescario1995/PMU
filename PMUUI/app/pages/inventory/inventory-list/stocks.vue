@@ -3,6 +3,7 @@ import type { TableColumn } from '@nuxt/ui'
 import { apiFetch } from '~/composables/useApiFetch'
 import { onMounted, ref, computed, watch, h } from 'vue'
 import { useTablePagination } from '~/composables/useTablePagination'
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
   layout: "dashboard",
@@ -94,6 +95,10 @@ async function remove(row: any) {
     <div class="flex justify-between">
       <h1 class="text-2xl font-bold">Stocks</h1>
       <UButton to="/inventory/inventory-list/create" icon="i-lucide-plus"> Add Item </UButton>
+    </div>
+
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
     <UTable :data="data" :columns="columns" :loading="loading">

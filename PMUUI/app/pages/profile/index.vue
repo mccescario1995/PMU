@@ -3,6 +3,7 @@ import { apiFetch } from '~/composables/useApiFetch'
 import { useAuth } from '~/composables/useAuth'
 import { useRouteRefresh } from '~/composables/useRouteRefresh'
 import { useToast } from '#imports'
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
     layout: "dashboard",
@@ -220,8 +221,8 @@ async function handleProfilePictureUpload() {
             <p class="text-slate-500">Manage your personal information.</p>
         </div>
 
-        <div v-if="fetching" class="flex justify-center py-12">
-            <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <div v-if="fetching" class="flex items-center justify-center py-20">
+            <Loading size="48" color="#3b82f6" />
         </div>
 
         <UCard v-else>

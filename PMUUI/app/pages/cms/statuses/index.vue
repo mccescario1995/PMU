@@ -6,6 +6,7 @@ import { ref } from 'vue'
 import { usePermissions } from "~/composables/usePermissions";
 import { useTablePagination } from '~/composables/useTablePagination'
 import { useRouteRefresh } from "~/composables/useRouteRefresh";
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
   layout: "dashboard",
@@ -123,6 +124,10 @@ const columns: TableColumn<Status>[] = [
     <div class="flex justify-between">
       <h1 class="text-2xl font-bold">Statuses</h1>
       <UButton v-if="can('create statuses')" icon="i-lucide-plus" @click="openCreate"> Add Status </UButton>
+    </div>
+
+     <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
      <UTable :data="data" :columns="columns" :loading="loading">

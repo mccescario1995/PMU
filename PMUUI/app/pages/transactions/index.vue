@@ -7,6 +7,7 @@ import { useTablePagination } from "~/composables/useTablePagination";
 import { useToast } from "#imports";
 import type { SelectItem } from "@nuxt/ui";
 import { useRouteRefresh } from "~/composables/useRouteRefresh";
+import Loading from "~/components/Loading.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -14,7 +15,7 @@ definePageMeta({
 
 const { can } = usePermissions();
 const toast = useToast();
-const { registerRefresh } = useRouteRefresh()
+const { registerRefresh } = useRouteRefresh();
 
 const searchQuery = ref("");
 const dateFilter = ref("");
@@ -41,10 +42,9 @@ const {
     if (dateFilter.value) params.append("date_from", dateFilter.value);
     if (dateFilterEnd.value) params.append("date_to", dateFilterEnd.value);
 
-    const result = await apiFetch(
-      `/v1/transactions?${params.toString()}`,
-      { parseJson: true },
-    );
+    const result = await apiFetch(`/v1/transactions?${params.toString()}`, {
+      parseJson: true,
+    });
 
     return { data: result.data, total: result.meta.total };
   },
@@ -64,8 +64,8 @@ const stakeholdersLoading = ref(false);
 const feeTypesLoading = ref(false);
 
 onMounted(() => {
-  registerRefresh(refresh)
-})
+  registerRefresh(refresh);
+});
 const transactionRevenue = ref<any[]>([]);
 const transactionRevenueFeatures = ref<any[]>([]);
 const revenueLoading = ref(false);
@@ -94,12 +94,18 @@ async function checkOrAvailability(value: string) {
   }
   const isEditOrView = modalMode.value === "edit" || modalMode.value === "view";
   const excludeType = isEditOrView ? "transaction" : undefined;
-  const excludeId = isEditOrView && editingTransaction.value ? editingTransaction.value.id : undefined;
+  const excludeId =
+    isEditOrView && editingTransaction.value
+      ? editingTransaction.value.id
+      : undefined;
   const params = new URLSearchParams({ or_number: value });
   if (excludeType) params.set("exclude_type", excludeType);
   if (excludeId) params.set("exclude_id", String(excludeId));
   try {
-    const result = await apiFetch(`/v1/check-or-availability?${params.toString()}`, { parseJson: true });
+    const result = await apiFetch(
+      `/v1/check-or-availability?${params.toString()}`,
+      { parseJson: true },
+    );
     orConflict.value = result.available ? null : result.conflict;
   } catch {
     orConflict.value = null;
@@ -121,7 +127,9 @@ watch(
       }
     } else {
       // Remove the 7-digit error if valid
-      formErrors.value = formErrors.value.filter(e => e !== "OR Number must be exactly 7 digits");
+      formErrors.value = formErrors.value.filter(
+        (e) => e !== "OR Number must be exactly 7 digits",
+      );
     }
     // Debounce OR availability check
     if (value && /^\d{7}$/.test(value)) {
@@ -140,13 +148,15 @@ watch(
   () => orConflict.value,
   (conflict) => {
     if (conflict) {
-      const msg = `OR Number already used by ${conflict.type === 'stakeholder' ? 'Stakeholder' : 'Transaction'}: ${conflict.name}`;
+      const msg = `OR Number already used by ${conflict.type === "stakeholder" ? "Stakeholder" : "Transaction"}: ${conflict.name}`;
       if (!formErrors.value.includes(msg)) {
         formErrors.value.push(msg);
       }
     } else {
       // Remove any OR conflict messages
-      formErrors.value = formErrors.value.filter(e => !e.startsWith("OR Number already used by"));
+      formErrors.value = formErrors.value.filter(
+        (e) => !e.startsWith("OR Number already used by"),
+      );
     }
   },
 );
@@ -409,7 +419,10 @@ async function save() {
     loadTransactionRevenueFeatures();
   } catch (e: any) {
     toast.add({
-      title: modalMode.value === "edit" ? "Failed to update transaction" : "Failed to create transaction",
+      title:
+        modalMode.value === "edit"
+          ? "Failed to update transaction"
+          : "Failed to create transaction",
       description: "Please try again.",
       color: "error",
     });
@@ -471,8 +484,8 @@ const columns: TableColumn<Transactions>[] = [
     header: "Amount",
     meta: {
       class: {
-        th: "text-right font-bold text-primary",
-        td: "text-right font-mono",
+        th: "text-right font-bold text-primary dark:text-light",
+        td: "text-right font-mono dark:text-light",
       },
     },
     cell: ({ row }) => {
@@ -490,12 +503,24 @@ const columns: TableColumn<Transactions>[] = [
     cell: ({ row }) => {
       if (!row.original) return "-";
       if (row.original.status === "completed") {
-        return h("span", { class: "text-sm font-semibold text-success" }, "● Revenue Active");
+        return h(
+          "span",
+          { class: "text-sm font-semibold text-success dark:text-light" },
+          "● Revenue Active",
+        );
       }
       if (row.original.status === "cancelled") {
-        return h("span", { class: "text-sm font-semibold text-error" }, "● Revenue Reversed");
+        return h(
+          "span",
+          { class: "text-sm font-semibold text-error dark:text-light" },
+          "● Revenue Reversed",
+        );
       }
-      return h("span", { class: "text-sm font-semibold text-slate-400" }, "● Pending");
+      return h(
+        "span",
+        { class: "text-sm font-semibold text-slate-400 dark:text-light" },
+        "● Pending",
+      );
     },
   },
   {
@@ -521,62 +546,119 @@ onMounted(() => {
   loadFeeTypes();
   loadTransactionRevenue();
   loadTransactionRevenueFeatures();
-})
+});
 </script>
 
 <template>
   <div class="p-6">
     <div class="flex justify-between mb-5">
       <!-- <h1 class="text-2xl font-bold">Transactions</h1> -->
-      <UButton v-if="can('create transactions')" icon="i-lucide-plus" @click="openCreate">
+      <UButton
+        v-if="can('create transactions')"
+        icon="i-lucide-plus"
+        @click="openCreate"
+      >
         Add Transaction
       </UButton>
     </div>
 
     <div class="flex flex-wrap gap-3 mb-4">
       <UFormField label="OR Number" class="w-64">
-        <UInput v-model="searchQuery" placeholder="Search by OR Number" class="w-full"
-          @keyup.enter="resetPageAndRefresh">
+        <UInput
+          v-model="searchQuery"
+          placeholder="Search by OR Number"
+          class="w-full"
+          @keyup.enter="resetPageAndRefresh"
+        >
           <template #leading>
             <UIcon name="i-lucide-search" />
           </template>
         </UInput>
       </UFormField>
       <UFormField label="From Date" class="w-40">
-        <UInput v-model="dateFilter" type="date" placeholder="From Date" class="w-full" @change="resetPageAndRefresh" />
+        <UInput
+          v-model="dateFilter"
+          type="date"
+          placeholder="From Date"
+          class="w-full"
+          @change="resetPageAndRefresh"
+        />
       </UFormField>
       <UFormField label="To Date" class="w-40">
-        <UInput v-model="dateFilterEnd" type="date" placeholder="To Date" class="w-full"
-          @change="resetPageAndRefresh" />
+        <UInput
+          v-model="dateFilterEnd"
+          type="date"
+          placeholder="To Date"
+          class="w-full"
+          @change="resetPageAndRefresh"
+        />
       </UFormField>
       <UButton variant="outline" @click="clearFilters" class="self-end">
         <UIcon name="i-lucide-x" class="mr-1" /> Clear
       </UButton>
     </div>
 
-    <UTable :data="data" :columns="columns" :loading="loading">
-      <template #action-cell="{ row }">
-        <UButton class="me-2" v-if="can('view transactions')" size="xs" color="info" variant="ghost"
-          @click="openView(row.original)" icon="i-lucide-eye"></UButton>
-        <UButton class="me-2" v-if="can('edit transactions')" size="xs" color="secondary"
-          @click="openEdit(row.original)" icon="i-lucide-edit"></UButton>
-        <UButton v-if="can('delete transactions')" size="xs" color="error" @click="remove(row.original)"
-          icon="i-lucide-trash"></UButton>
-      </template>
-    </UTable>
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
+    </div>
 
-    <div class="flex items-center justify-between mt-4">
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Rows per page:</span>
-        <USelect v-model="pageSize" :items="[5, 10, 20, 30, 50]" class="w-20" />
+    <div v-else>
+      <UTable :data="data" :columns="columns" :loading="loading">
+        <template #action-cell="{ row }">
+          <UButton
+            class="me-2"
+            v-if="can('view transactions')"
+            size="xs"
+            color="info"
+            variant="ghost"
+            @click="openView(row.original)"
+            icon="i-lucide-eye"
+          ></UButton>
+          <UButton
+            class="me-2"
+            v-if="can('edit transactions')"
+            size="xs"
+            color="secondary"
+            @click="openEdit(row.original)"
+            icon="i-lucide-edit"
+          ></UButton>
+          <UButton
+            v-if="can('delete transactions')"
+            size="xs"
+            color="error"
+            @click="remove(row.original)"
+            icon="i-lucide-trash"
+          ></UButton>
+        </template>
+      </UTable>
+
+      <div class="flex items-center justify-between mt-4">
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Rows per page:</span>
+          <USelect
+            v-model="pageSize"
+            :items="[5, 10, 20, 30, 50]"
+            class="w-20"
+          />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-slate-500">Go to page:</span>
+          <UInput
+            v-model="goToPageInput"
+            type="number"
+            :min="1"
+            :max="totalPages"
+            class="w-16"
+            @keyup.enter="handleGoToPage"
+          />
+          <UButton size="sm" @click="handleGoToPage">Go</UButton>
+        </div>
+        <UPagination
+          :total="totalItems"
+          v-model:page="page"
+          :items-per-page="pageSizeNumber"
+        />
       </div>
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-slate-500">Go to page:</span>
-        <UInput v-model="goToPageInput" type="number" :min="1" :max="totalPages" class="w-16"
-          @keyup.enter="handleGoToPage" />
-        <UButton size="sm" @click="handleGoToPage">Go</UButton>
-      </div>
-      <UPagination :total="totalItems" v-model:page="page" :items-per-page="pageSizeNumber" />
     </div>
 
     <UModal v-model:open="showModal">
@@ -591,16 +673,26 @@ onMounted(() => {
       </template>
       <template #body>
         <div class="space-y-4">
-          <div v-if="formErrors.length > 0" class="p-3 bg-red-50 border border-red-200 rounded-lg">
+          <div
+            v-if="formErrors.length > 0"
+            class="p-3 bg-red-50 border border-red-200 rounded-lg"
+          >
             <ul class="list-disc list-inside text-red-700 text-sm space-y-1">
               <li v-for="(error, i) in formErrors" :key="i">{{ error }}</li>
             </ul>
           </div>
 
           <UFormField label="Stakeholder" class="mb-3" required>
-            <USelectMenu v-model="form.stakeholder_id" value-key="value" class="w-full"
-              :items="stakeholders.map((s) => ({ label: s.name, value: s.id }))" placeholder="Select stakeholder"
-              :disabled="modalMode === 'view'" @update:open="(isOpen: boolean) => isOpen && loadStakeholders()" :loading="stakeholdersLoading">
+            <USelectMenu
+              v-model="form.stakeholder_id"
+              value-key="value"
+              class="w-full"
+              :items="stakeholders.map((s) => ({ label: s.name, value: s.id }))"
+              placeholder="Select stakeholder"
+              :disabled="modalMode === 'view'"
+              @update:open="(isOpen: boolean) => isOpen && loadStakeholders()"
+              :loading="stakeholdersLoading"
+            >
               <template #empty="{ searchTerm }">
                 <p v-if="searchTerm" class="text-center text-sm text-muted p-2">
                   Input the registered stakeholder.
@@ -613,28 +705,73 @@ onMounted(() => {
           </UFormField>
 
           <UFormField label="OR Number" class="mb-3" required>
-            <UInput v-model="form.or_number" placeholder="7 digits" type="number" inputmode="numeric" :min="0"
-              :disabled="modalMode === 'view'" class="w-full"
-              @input="form.or_number = form.or_number?.replace(/\D/g, '').slice(0, 7)" />
+            <UInput
+              v-model="form.or_number"
+              placeholder="7 digits"
+              type="number"
+              inputmode="numeric"
+              :min="0"
+              :disabled="modalMode === 'view'"
+              class="w-full"
+              @input="
+                form.or_number = form.or_number?.replace(/\D/g, '').slice(0, 7)
+              "
+            />
           </UFormField>
 
           <UFormField label="Transaction Items" class="mb-4" required>
-            <div v-for="(item, index) in form.items" :key="index" class="flex gap-2 mb-2 items-end">
-              <USelect v-model="item.fee_type_id" :items="feeTypes.map((f) => ({ label: f.fee_name, value: f.id }))"
-                placeholder="Fee Type" class="w-[30%]" :disabled="modalMode === 'view'"
-                @update:open="(isOpen: boolean) => isOpen && loadFeeTypes()" :loading="feeTypesLoading" />
-              <UInputNumber v-model="item.quantity" :min="1" placeholder="Qty" class="w-[30%]"
-                :disabled="modalMode === 'view'" />
-              <UInputNumber v-model="item.unit_price" :step="0.01" :min="0" placeholder="Unit Price" class="w-[40%]"
-                :disabled="true" readonly />
+            <div
+              v-for="(item, index) in form.items"
+              :key="index"
+              class="flex gap-2 mb-2 items-end"
+            >
+              <USelect
+                v-model="item.fee_type_id"
+                :items="
+                  feeTypes.map((f) => ({ label: f.fee_name, value: f.id }))
+                "
+                placeholder="Fee Type"
+                class="w-[30%]"
+                :disabled="modalMode === 'view'"
+                @update:open="(isOpen: boolean) => isOpen && loadFeeTypes()"
+                :loading="feeTypesLoading"
+              />
+              <UInputNumber
+                v-model="item.quantity"
+                :min="1"
+                placeholder="Qty"
+                class="w-[30%]"
+                :disabled="modalMode === 'view'"
+              />
+              <UInputNumber
+                v-model="item.unit_price"
+                :step="0.01"
+                :min="0"
+                placeholder="Unit Price"
+                class="w-[40%]"
+                :disabled="true"
+                readonly
+              />
               <span class="w-auto font-mono text-right text-primary">
                 {{ formatCurrency(calculateSubtotal(item)) }}
               </span>
-              <UButton v-if="modalMode !== 'view' && form.items.length > 1" size="xs" color="error" variant="outline"
-                icon="i-lucide-trash-2" @click="removeItem(index)" />
+              <UButton
+                v-if="modalMode !== 'view' && form.items.length > 1"
+                size="xs"
+                color="error"
+                variant="outline"
+                icon="i-lucide-trash-2"
+                @click="removeItem(index)"
+              />
             </div>
-            <UButton v-if="modalMode !== 'view'" type="button" variant="outline" icon="i-lucide-plus" class="w-fit"
-              @click="addItem">
+            <UButton
+              v-if="modalMode !== 'view'"
+              type="button"
+              variant="outline"
+              icon="i-lucide-plus"
+              class="w-fit"
+              @click="addItem"
+            >
               Add Item
             </UButton>
           </UFormField>
@@ -647,11 +784,21 @@ onMounted(() => {
 
           <div class="flex flex-row">
             <UFormField label="Date" class="mb-3 me-3 w-full" required>
-              <UInput type="date" v-model="form.transaction_date" class="w-full" :disabled="modalMode === 'view'" />
+              <UInput
+                type="date"
+                v-model="form.transaction_date"
+                class="w-full"
+                :disabled="modalMode === 'view'"
+              />
             </UFormField>
 
             <UFormField label="Status" class="mb-3 w-full" required>
-              <USelect v-model="form.status" :items="statusOptions" class="w-full" :disabled="modalMode === 'view'" />
+              <USelect
+                v-model="form.status"
+                :items="statusOptions"
+                class="w-full"
+                :disabled="modalMode === 'view'"
+              />
             </UFormField>
           </div>
         </div>
@@ -664,7 +811,6 @@ onMounted(() => {
           </UButton>
         </div>
       </template>
-
     </UModal>
   </div>
 </template>

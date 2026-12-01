@@ -4,6 +4,7 @@ import { onMounted, ref, computed, watch, h } from 'vue'
 import { usePermissions } from '~/composables/usePermissions'
 import { getPaginationRowModel } from '@tanstack/vue-table'
 import { useTablePagination } from '~/composables/useTablePagination'
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
   layout: "dashboard",
@@ -199,6 +200,8 @@ async function submitDeductStock() {
       </UCard>
     </div>
 
-    <p v-else class="text-sm text-gray-400">Loading item details...</p>
+    <div v-else class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
+    </div>
   </div>
 </template>

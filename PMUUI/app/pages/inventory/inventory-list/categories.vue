@@ -4,6 +4,7 @@ import { apiFetch } from '~/composables/useApiFetch'
 import { onMounted, ref, computed, watch, h } from 'vue'
 import { getPaginationRowModel } from '@tanstack/vue-table'
 import { useTablePagination } from '~/composables/useTablePagination'
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
   layout: "dashboard",
@@ -79,6 +80,10 @@ const columns: TableColumn<Category>[] = [
 <template>
   <div class="p-6 space-y-5">
     <h1 class="text-2xl font-bold">Inventory Categories</h1>
+
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
+    </div>
 
     <UTable :data="categories" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" :loading="loading">
       <template #action-cell="{ row }">

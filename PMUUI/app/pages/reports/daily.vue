@@ -4,6 +4,7 @@ import { apiFetch } from '~/composables/useApiFetch'
 import { onMounted, computed, watch, ref } from 'vue'
 import { getPaginationRowModel } from '@tanstack/vue-table'
 import { useTablePagination } from '~/composables/useTablePagination'
+import Loading from '~/components/Loading.vue'
 
 definePageMeta({
   layout: "dashboard",
@@ -112,6 +113,10 @@ const columns: TableColumn<Transaction>[] = [
         <template #header> Total Collection </template>
         <p class="text-2xl font-bold text-success">{{ currency(total) }}</p>
       </UCard>
+    </div>
+
+    <div v-if="loading" class="flex items-center justify-center py-20">
+      <Loading size="48" color="#3b82f6" />
     </div>
 
     <UTable :data="transactions" :columns="columns" :pagination-options="{ getPaginationRowModel: getPaginationRowModel() }" v-model:pagination="tablePagination" :loading="loading" />
