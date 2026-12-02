@@ -108,7 +108,7 @@ async function changePassword() {
       color: "success",
     });
 
-    router.push("/profile");
+    router.push("/settings");
   } catch (err: any) {
     if (err?.body?.message === "Password is incorrect") {
       errors.current_password = "Current password is incorrect";

@@ -90,19 +90,11 @@ const statusColor = {
   out_of_stock: "error" as const,
 };
 
-const LEAD_TIME_DAYS = 7;
-const SAFETY_STOCK = 5;
-
-function computeMinStock(usage: number): number {
-  if (!usage || usage <= 0) return 0;
-  return Math.ceil(usage * LEAD_TIME_DAYS) + SAFETY_STOCK;
-}
-
 const columns: TableColumn<Inventory>[] = [
   {
     accessorKey: "id",
     header: "#",
-    cell: ({ row }) => `#${row.getValue("id")}`,
+    cell: ({ row }) => `#${row.index + 1}`,
   },
   {
     accessorKey: "item_name",
@@ -186,10 +178,6 @@ const columns: TableColumn<Inventory>[] = [
     accessorKey: "minimum_stock",
     header: "Min Stock",
   },
-  {
-    accessorKey: "reorder_quantity",
-    header: "Restock Qty",
-  },
   // {
   //   accessorKey: "average_daily_usage",
   //   header: "Avg Daily Usage",
@@ -225,6 +213,13 @@ const statusOptions: SelectItem[] = [
   { label: "Available", value: "available" },
   { label: "Inactive", value: "inactive" },
   { label: "Damaged", value: "damaged" },
+  { label: "Low Stock", value: "low_stock" },
+  { label: "Out of Stock", value: "out_of_stock" },
+];
+
+const createStatusOptions: SelectItem[] = [
+  { label: "Available", value: "available" },
+  { label: "Inactive", value: "inactive" },
 ];
 
 const showModal = ref(false);
@@ -243,8 +238,6 @@ const form = reactive({
   unit: "pcs",
   status: "available",
   minimum_stock: 0,
-  reorder_quantity: 0,
-  average_daily_usage: 0,
 });
 
 function openCreate() {
@@ -256,8 +249,6 @@ function openCreate() {
   form.unit = "pcs";
   form.status = "available";
   form.minimum_stock = 0;
-  form.reorder_quantity = 0;
-  form.average_daily_usage = 0;
   showModal.value = true;
 }
 
@@ -270,8 +261,6 @@ function openView(row: any) {
   form.unit = row.unit ?? "pcs";
   form.status = row.status;
   form.minimum_stock = row.minimum_stock ?? 0;
-  form.reorder_quantity = row.reorder_quantity ?? 0;
-  form.average_daily_usage = row.average_daily_usage ?? 0;
   showModal.value = true;
 }
 
@@ -284,8 +273,6 @@ function openEdit(row: any) {
   form.unit = row.unit ?? "pcs";
   form.status = row.status;
   form.minimum_stock = row.minimum_stock ?? 0;
-  form.reorder_quantity = row.reorder_quantity ?? 0;
-  form.average_daily_usage = row.average_daily_usage ?? 0;
   showModal.value = true;
 }
 
@@ -300,10 +287,7 @@ async function save() {
     };
     const category_type = categoryTypeMap[form.category] || "supplies";
 
-    const usage = Number(form.average_daily_usage ?? 0);
-    const autoMinStock = computeMinStock(usage);
-
-    const payload = { ...form, category_type, minimum_stock: autoMinStock };
+    const payload = { ...form, category_type, minimum_stock: form.minimum_stock };
 
     if (modalMode.value === "edit" && editingItem.value) {
       await apiFetch(`/v1/inventory/items/${editingItem.value.id}/update`, {
@@ -371,15 +355,12 @@ async function adjustQuantity(row: any, delta: number) {
   const endpoint = delta > 0 ? "add-stock" : "deduct-stock";
   const quantity = Math.abs(delta);
 
-  const usage = Number(row.average_daily_usage ?? 0);
-  const autoMinStock = computeMinStock(usage);
-
   qtySaving.value[row.id] = true;
   try {
     await apiFetch(`/v1/inventory/items/${row.id}/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity, minimum_stock: autoMinStock }),
+      body: JSON.stringify({ quantity, minimum_stock: row.minimum_stock }),
       parseJson: true,
     });
     toast.add({
@@ -424,15 +405,12 @@ async function commitQuantity(row: any) {
   const endpoint = delta > 0 ? "add-stock" : "deduct-stock";
   const quantity = Math.abs(delta);
 
-  const usage = Number(row.average_daily_usage ?? 0);
-  const autoMinStock = computeMinStock(usage);
-
   qtySaving.value[id] = true;
   try {
     await apiFetch(`/v1/inventory/items/${id}/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity, minimum_stock: autoMinStock }),
+      body: JSON.stringify({ quantity, minimum_stock: row.minimum_stock }),
       parseJson: true,
     });
     delete qtyDraft.value[id];
@@ -472,7 +450,7 @@ async function commitQuantity(row: any) {
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Filter by Status" class="w-48">
+        <UFormField label="Filter by Status" class="w-48">
         <USelect
           v-model="searchStatus"
           :items="[
@@ -480,6 +458,8 @@ async function commitQuantity(row: any) {
             { label: 'Available', value: 'available' },
             { label: 'Inactive', value: 'inactive' },
             { label: 'Damaged', value: 'damaged' },
+            { label: 'Low Stock', value: 'low_stock' },
+            { label: 'Out of Stock', value: 'out_of_stock' },
           ]"
           placeholder="Status"
           class="w-full"
@@ -616,25 +596,6 @@ async function commitQuantity(row: any) {
               <UInput
                 type="number"
                 v-model="form.minimum_stock"
-                :disabled="true"
-                class="w-full"
-              />
-            </UFormField>
-
-            <UFormField label="Restock Quantity" class="mb-3 w-full mr-3">
-              <UInput
-                type="number"
-                v-model="form.reorder_quantity"
-                :disabled="modalMode === 'view'"
-                class="w-full"
-              />
-            </UFormField>
-
-            <UFormField label="Avg Daily Usage" class="mb-3 w-full">
-              <UInput
-                type="number"
-                step="0.01"
-                v-model="form.average_daily_usage"
                 :disabled="modalMode === 'view'"
                 class="w-full"
               />
@@ -644,7 +605,7 @@ async function commitQuantity(row: any) {
           <UFormField label="Status" class="mb-3">
             <USelect
               v-model="form.status"
-              :items="statusOptions"
+              :items="modalMode === 'create' ? createStatusOptions : statusOptions"
               class="w-full"
               :disabled="modalMode === 'view'"
             />

@@ -24,7 +24,9 @@ class InventoryItemResource extends JsonResource
                 ? 'out_of_stock'
                 : ($this->status === 'damaged'
                     ? 'damaged'
-                    : ($this->quantity <= $this->minimum_stock ? 'low_stock' : 'available')),
+                    : ($this->status === 'inactive'
+                        ? 'inactive'
+                        : ($this->quantity < $this->getLowStockThreshold() ? 'low_stock' : 'available'))),
             'days_remaining' => $this->average_daily_usage > 0
                 ? (float) ($this->quantity / $this->average_daily_usage)
                 : null,

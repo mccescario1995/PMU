@@ -32,6 +32,7 @@ const {
   handleGoToPage,
 } = useTablePagination(() => revenue.value.length);
 const selectedYear = ref<number | null>(null);
+const selectedMonth = ref<number | null>(null);
 const years = [
   { label: "All", value: null },
   { label: "2026", value: 2026 },
@@ -42,23 +43,42 @@ const years = [
   { label: "2021", value: 2021 },
   { label: "2020", value: 2020 },
 ];
+const months = [
+  { label: "All", value: null },
+  { label: "January", value: 1 },
+  { label: "February", value: 2 },
+  { label: "March", value: 3 },
+  { label: "April", value: 4 },
+  { label: "May", value: 5 },
+  { label: "June", value: 6 },
+  { label: "July", value: 7 },
+  { label: "August", value: 8 },
+  { label: "September", value: 9 },
+  { label: "October", value: 10 },
+  { label: "November", value: 11 },
+  { label: "December", value: 12 },
+];
 
-const fetchRevenue = async (year: number | null) => {
+const fetchRevenue = async (year: number | null, month: number | null) => {
   loading.value = true;
-  const url = year
-    ? `/v1/dashboard/revenue-breakdown?year=${year}`
+  const params = new URLSearchParams();
+  if (year) params.set("year", String(year));
+  if (month) params.set("month", String(month));
+  const qs = params.toString();
+  const url = qs
+    ? `/v1/dashboard/revenue-breakdown?${qs}`
     : "/v1/dashboard/revenue-breakdown";
   revenue.value = (await apiFetch(url, { parseJson: true })) as any[];
   loading.value = false;
 };
 
 onMounted(() => {
-  fetchRevenue(selectedYear.value);
-  registerRefresh(() => fetchRevenue(selectedYear.value));
+  fetchRevenue(selectedYear.value, selectedMonth.value);
+  registerRefresh(() => fetchRevenue(selectedYear.value, selectedMonth.value));
 });
 
-watch(selectedYear, (year) => {
-  fetchRevenue(year);
+watch([selectedYear, selectedMonth], ([year, month]) => {
+  fetchRevenue(year, month);
 });
 
 type Revenue = {
@@ -99,15 +119,28 @@ const columns: TableColumn<Revenue>[] = [
   <div class="p-6 space-y-6">
     <div class="flex items-end justify-between">
       <div>
-        <!-- <h1 class="text-2xl font-bold">Revenue</h1> -->
         <p class="text-slate-500">Breakdown of income by port operation fee.</p>
       </div>
-      <USelect
-        v-model="selectedYear"
-        :items="years"
-        placeholder="Select year"
-        class="w-40"
-      />
+
+      <div class="flex items-end gap-4">
+        <UFormField label="Year" orientation="horizontal">
+          <USelect
+            v-model="selectedYear"
+            :items="years"
+            placeholder="Select year"
+            class="w-40"
+          />
+        </UFormField>
+
+        <UFormField label="Month" orientation="horizontal">
+          <USelect
+            v-model="selectedMonth"
+            :items="months"
+            placeholder="Select month"
+            class="w-40"
+          />
+        </UFormField>
+      </div>
     </div>
 
     <div v-if="loading" class="flex items-center justify-center py-20">

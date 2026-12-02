@@ -55,6 +55,7 @@ class DashboardController extends Controller
     public function revenueBreakdown(Request $request)
     {
         $year = $request->query('year');
+        $month = $request->query('month');
 
         $query = DB::table('transaction_items')
             ->join('fee_types', 'fee_types.id', '=', 'transaction_items.fee_type_id')
@@ -63,6 +64,9 @@ class DashboardController extends Controller
 
         if ($year) {
             $query->whereYear('transactions.transaction_date', $year);
+        }
+        if ($month) {
+            $query->whereMonth('transactions.transaction_date', $month);
         }
 
         $rows = $query->groupBy('fee_types.fee_name')->get();

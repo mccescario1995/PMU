@@ -162,14 +162,14 @@ const isToday = (date: string) => {
         <!-- Monthly Revenue (last month) -->
         <DashboardStatCard
           icon="i-lucide-philippine-peso"
-          label="Monthly Revenue"
+          label="Monthly Revenue (last month)"
           :value="currency(stats.monthly_revenue)"
           color="text-success"
         />
         <!-- Yearly Revenue (last year) -->
         <DashboardStatCard
           icon="i-lucide-philippine-peso"
-          label="Yearly Revenue"
+          label="Yearly Revenue (last year)"
           :value="currency(stats.yearly_revenue)"
           color="text-info"
         />

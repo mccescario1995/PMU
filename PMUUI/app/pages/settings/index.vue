@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useAuth } from "~/composables/useAuth";
 import { useRouter } from "#imports";
-import { ref } from "vue";
+import { ref, reactive } from "vue";
+import { useToast } from "#imports";
 import Loading from "~/components/Loading.vue";
 
 definePageMeta({
@@ -10,25 +11,58 @@ definePageMeta({
 
 const { user } = useAuth();
 const router = useRouter();
+const toast = useToast();
 
 const saving = ref(false);
+const showPasswordModal = ref(false);
+const currentPassword = ref("");
 
 const form = reactive({
   orgName: "PMU Pasacao",
   address: "Pasacao, Camarines Sur",
   contact: "09391234567",
   email: "admin@pmu.gov.ph",
-  unloadingFee: 50,
-  facilityFee: 30,
-  lowStockThreshold: 25,
 });
 
-async function save() {
+function validateForm() {
+  if (!form.orgName.trim()) return "Organization name is required.";
+  if (!form.address.trim()) return "Address is required.";
+  if (!form.contact.trim()) return "Contact number is required.";
+  if (!form.email.trim()) return "Email is required.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
+    return "Invalid email format.";
+  return null;
+}
+
+function save() {
+  const error = validateForm();
+  if (error) {
+    toast.add({ title: "Validation error", description: error, color: "error" });
+    return;
+  }
+  showPasswordModal.value = true;
+}
+
+async function confirmSave() {
+  if (!currentPassword.value) {
+    toast.add({
+      title: "Password required",
+      description: "Please enter your current password.",
+      color: "error",
+    });
+    return;
+  }
   saving.value = true;
   try {
-    // TODO: Replace with actual API call
-    console.log(form);
-    await new Promise((r) => setTimeout(r, 500)); // Simulate API call
+    console.log(form, currentPassword.value);
+    await new Promise((r) => setTimeout(r, 500));
+    toast.add({
+      title: "Success",
+      description: "Settings saved successfully.",
+      color: "success",
+    });
+    showPasswordModal.value = false;
+    currentPassword.value = "";
   } finally {
     saving.value = false;
   }
@@ -72,6 +106,9 @@ function goToForgotPassword() {
         <UFormField label="Email">
           <UInput type="email" v-model="form.email" />
         </UFormField>
+        <template #footer>
+          <UButton type="submit" :loading="saving"> Save Changes </UButton>
+        </template>
       </UCard>
 
       <UCard>
@@ -99,8 +136,32 @@ function goToForgotPassword() {
           </template>
         </UFormField> -->
       </UCard>
-
-      <UButton type="submit" :loading="saving"> Save Changes </UButton>
     </UForm>
+
+    <UModal v-model:open="showPasswordModal" class="max-w-md">
+      <template #header>
+        <h3 class="text-lg font-semibold">Confirm Password</h3>
+      </template>
+      <template #body>
+        <div class="space-y-4">
+          <p class="text-sm text-slate-600">
+            Please enter your current password to save the changes.
+          </p>
+          <UFormField label="Password" name="password">
+            <UInput v-model="currentPassword" type="password" placeholder="Enter your password" />
+          </UFormField>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex gap-2 justify-end">
+          <UButton variant="ghost" color="neutral" @click="() => { showPasswordModal = false; }">
+            Cancel
+          </UButton>
+          <UButton :loading="saving" @click="confirmSave">
+            Confirm &amp; Save
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

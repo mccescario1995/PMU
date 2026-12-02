@@ -35,4 +35,17 @@ class InventoryItem extends Model
     {
         return $this->hasMany(InventoryLog::class);
     }
+
+    public function getLowStockThreshold(): float
+    {
+        $categoryPercentages = [
+            'Equipment' => 0.80,
+            'Office Supplies' => 0.60,
+            'Materials' => 0.40,
+        ];
+
+        $percentage = $categoryPercentages[$this->category] ?? 0;
+
+        return (float) $this->minimum_stock * $percentage;
+    }
 }

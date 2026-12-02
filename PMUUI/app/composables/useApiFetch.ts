@@ -59,6 +59,8 @@ export async function apiFetch<T = any>(
       signal: controller.signal,
     });
 
+  console.log("[apiFetch] ->", `${baseURL}${input}`, init.method ?? "GET", "token:", !!token);
+
   let response: Response;
 
   requestCount++;
@@ -66,6 +68,7 @@ export async function apiFetch<T = any>(
 
   try {
     response = await execute(accessToken.value);
+    console.log("[apiFetch] <-", response.status, init.method ?? "GET", `${baseURL}${input}`);
   } catch (err: any) {
     clearTimeout(timeoutId);
     if (err.name === "AbortError") {
@@ -79,6 +82,7 @@ export async function apiFetch<T = any>(
   }
 
   if (response.status === 401) {
+    console.warn("[apiFetch] 401 Unauthorized on", `${baseURL}${input}`);
     if (accessToken.value) {
       try {
         const auth = useAuth();
@@ -94,6 +98,7 @@ export async function apiFetch<T = any>(
   // Treat 3xx (e.g. 302 to /login or /profile) as an auth/session error
   // instead of parsing the redirect target's HTML as JSON.
   if (response.status >= 300 && response.status < 400) {
+    console.warn("[apiFetch] 3xx redirect on", `${baseURL}${input}`, "status", response.status);
     throw new Error("Session expired. Please log in again.");
   }
 

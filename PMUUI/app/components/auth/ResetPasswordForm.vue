@@ -9,6 +9,10 @@ const router = useRouter();
 const toast = useToast();
 
 const token = computed(() => route.query.token as string);
+const email = computed(() => route.query.email as string);
+
+console.log("[ResetPasswordForm] boot href:", typeof window !== "undefined" ? window.location.href : "(server)");
+console.log("[ResetPasswordForm] query token:", token.value, "email:", email.value);
 
 const password = ref("");
 const confirmPassword = ref("");
@@ -35,23 +39,31 @@ const handleSubmit = async () => {
     return;
   }
 
-  if (!token.value) {
-    toast.add({ title: "Error", description: "Invalid or missing reset token.", color: "error" });
+  if (!token.value || !email.value) {
+    toast.add({ title: "Error", description: "Invalid or missing reset link.", color: "error" });
     return;
   }
 
   loading.value = true;
   try {
-    await apiFetch("/v1/auth/reset-password", {
+    console.log("[ResetPasswordForm] POST /v1/auth/reset-password", {
+      token: token.value,
+      email: email.value,
+      password: password.value ? "(set)" : "(empty)",
+      apiBase: useRuntimeConfig().public.apiBase,
+    });
+    const res = await apiFetch("/v1/auth/reset-password", {
       method: "POST",
-      body: JSON.stringify({ token: token.value, password: password.value }),
+      body: JSON.stringify({ token: token.value, email: email.value, password: password.value }),
       headers: { "Content-Type": "application/json" },
       parseJson: true,
       throwOnError: true,
     });
+    console.log("[ResetPasswordForm] reset success:", res);
     toast.add({ title: "Password reset", description: "Your password has been updated.", color: "success" });
     router.push("/");
   } catch (err: any) {
+    console.error("[ResetPasswordForm] reset failed:", err);
     const message = err?.body?.message ?? "Unable to reset password.";
     toast.add({ title: "Error", description: message, color: "error" });
   } finally {

@@ -19,6 +19,38 @@ const { registerRefresh } = useRouteRefresh();
 
 const planning = ref<any>(null);
 
+// Year and month selection controls, defaulting to the current month
+const selectedYear = ref(new Date().getFullYear());
+const selectedMonth = ref(new Date().getMonth()); // null = all months, 0-11 = specific month
+
+const monthNames = [
+  "All Months",
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+// Available years from forecast data
+const availableYears = computed(() =>
+  [
+    ...new Set(
+      filteredForecasts.value
+        .map((f: any) => new Date(f.forecast_date))
+        .filter((d) => !isNaN(d.getTime()))
+        .map((d) => d.getFullYear()),
+    ),
+  ].sort(),
+);
+
 const currency = (v: number) =>
   new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(
     v,
@@ -42,14 +74,6 @@ const showEditModal = ref(false);
 const editingItem = ref<any>(null);
 const saving = ref(false);
 
-const LEAD_TIME_DAYS = 7;
-const SAFETY_STOCK = 5;
-
-function computeMinStock(usage: number): number {
-  if (!usage || usage <= 0) return 0;
-  return Math.ceil(usage * LEAD_TIME_DAYS) + SAFETY_STOCK;
-}
-
 const editForm = reactive({
   id: 0,
   item_name: "",
@@ -57,17 +81,12 @@ const editForm = reactive({
   average_daily_usage: 0,
 });
 
-const autoRecommendedMin = computed(() =>
-  computeMinStock(editForm.average_daily_usage),
-);
-
 async function openEdit(row: any) {
   editingItem.value = row;
   editForm.id = row.item_id ?? row.id;
   editForm.item_name = row.item_name;
   editForm.recommended_min = row.recommended_min ?? row.minimum_stock ?? 0;
   editForm.average_daily_usage = row.average_daily_usage ?? 0;
-  editForm.recommended_min = autoRecommendedMin.value;
   showEditModal.value = true;
 }
 
@@ -76,7 +95,6 @@ async function saveEdit() {
   if (!editingItem.value) return;
   saving.value = true;
   try {
-    editForm.recommended_min = autoRecommendedMin.value;
     await apiFetch(
       `/v1/inventory/planning/items/${editForm.id}/minimum-stock`,
       {
@@ -147,22 +165,33 @@ const totalQuantity = computed(
   () => planning.value?.inventory_summary?.total_quantity ?? 0,
 );
 
-const projectedRevenue = computed(() => {
-  const forecasts = planning.value?.forecasts ?? [];
-  if (!forecasts.length) return 0;
-  const now = new Date();
-  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const currentMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  return forecasts
-    .filter((f: any) => {
-      const date = new Date(f.forecast_date);
-      return date >= currentMonthStart && date <= currentMonthEnd;
-    })
-    .reduce((sum: number, f: any) => sum + Number(f.predicted_revenue ?? 0), 0);
-});
+// Forecasts for this model only
+const filteredForecasts = computed(() =>
+  (planning.value?.forecasts ?? []).filter((f: any) => {
+    const mv = (f.model_version || "").toLowerCase();
+    return mv.includes("sarima");
+  }),
+);
+
+// Forecasts for the selected year (and optionally month)
+const selectedForecasts = computed(() =>
+  filteredForecasts.value.filter((f: any) => {
+    const d = new Date(f.forecast_date);
+    if (isNaN(d.getTime())) return false;
+    if (d.getFullYear() !== selectedYear.value) return false;
+    return selectedMonth.value === null || d.getMonth() === selectedMonth.value;
+  }),
+);
+
+const projectedRevenue = computed(() =>
+  selectedForecasts.value.reduce(
+    (sum: number, f: any) => sum + Number(f.predicted_revenue ?? 0),
+    0,
+  ),
+);
 
 const neededBudget = computed(() => {
-  const items = lowStockItemsArray.value;
+  const items = recommendedStockArray.value;
   if (!items.length) return 0;
   return items.reduce((sum: number, item: any) => {
     const qty =
@@ -256,17 +285,26 @@ const categoryTypes = computed(() => {
 
 const statusColor: Record<string, string> = {
   available: "success",
-  low_stock: "error",
+  low_stock: "warning",
   damaged: "error",
   inactive: "neutral",
   out_of_stock: "error",
 };
 
 // Helper functions for computed stock status
+const categoryPercentages: Record<string, number> = {
+  "Equipment": 0.80,
+  "Office Supplies": 0.60,
+  "Materials": 0.40,
+};
+
 const computeStockStatus = (item: any): string => {
   if (item.quantity === 0) return "out_of_stock";
   if (item.status === "damaged") return "damaged";
-  return item.quantity <= (item.minimum_stock ?? 0) ? "low_stock" : "available";
+  if (item.status === "inactive") return "inactive";
+  const percentage = categoryPercentages[item.category] ?? 0;
+  const threshold = (item.minimum_stock ?? 0) * percentage;
+  return item.quantity < threshold ? "low_stock" : "available";
 };
 
 const computeDaysRemaining = (item: any): number | null => {
@@ -458,7 +496,40 @@ const columns = computed(() => {
 
       <!-- Budget Overview -->
       <UCard>
-        <template #header>Budget Overview</template>
+        <template #header>
+          <div class="flex flex-wrap items-center gap-4 sm:flex-col sm:gap-2">
+            <div class="flex items-center space-x-4">
+              <label class="text-xs text-gray-500">Year:</label>
+              <select
+                v-model="selectedYear"
+                class="border border-gray-300 rounded px-2 py-1 text-sm w-24"
+              >
+                <option
+                  v-for="year in availableYears"
+                  :key="year"
+                  :value="year"
+                >
+                  {{ year }}
+                </option>
+              </select>
+              <div class="flex items-center space-x-2">
+                <label class="text-xs text-gray-500">Month:</label>
+                <select
+                  v-model="selectedMonth"
+                  class="border border-gray-300 rounded px-2 py-1 text-sm w-28"
+                >
+                  <option
+                    v-for="(month, index) in monthNames"
+                    :key="index"
+                    :value="index === 0 ? null : index - 1"
+                  >
+                    {{ month }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </template>
         <div class="grid gap-4 sm:grid-cols-3">
           <div>
             <p class="text-sm text-slate-500">Projected Revenue</p>
@@ -627,21 +698,14 @@ const columns = computed(() => {
           <p class="text-sm text-slate-500">
             Avg Daily Usage: {{ editForm.average_daily_usage }}
           </p>
-          <UFormField
-            label="Minimum Stock (Recommended Min - Auto-Calculated)"
-            class="mb-3"
-          >
+          <UFormField label="Minimum Stock" class="mb-3">
             <UInput
               type="number"
               v-model="editForm.recommended_min"
-              :disabled="true"
               class="w-full"
               min="0"
             />
           </UFormField>
-          <p class="text-xs text-slate-500 mt-1">
-            Min Stock = ceil(Avg Daily Usage × 7 days) + 5 safety stock
-          </p>
         </div>
       </template>
       <template #footer>
