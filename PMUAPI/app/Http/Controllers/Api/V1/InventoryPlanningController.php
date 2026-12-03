@@ -18,11 +18,18 @@ class InventoryPlanningController extends Controller
 
         $items = InventoryItem::orderBy('item_name')->get();
 
-        $byCategoryType = $items->groupBy('category')->map(function ($group) {
+        $categoryPercentages = [
+            'Equipment' => 0.80,
+            'Office Supplies' => 0.60,
+            'Materials' => 0.40,
+        ];
+
+        $byCategoryType = $items->groupBy('category')->map(function ($group) use ($categoryPercentages) {
             return [
                 'total_items' => $group->count(),
                 'total_quantity' => $group->sum('quantity'),
-                'low_stock_count' => $group->filter(fn($item) => $item->quantity > 0 && $item->quantity <= $item->minimum_stock || $item->status === 'damaged')->count(),
+                'low_stock_count' => $group->filter(fn($item) => $item->quantity < (($item->minimum_stock ?? 0) * ($categoryPercentages[$item->category] ?? 0)) || $item->status === 'damaged')->count(),
+             // 'low_stock_items' => $items->filter(fn($item) => $item->quantity < (($item->minimum_stock ?? 0) * ($categoryPercentages[$item->category] ?? 0)))->count(),
             ];
         });
 
@@ -52,7 +59,7 @@ class InventoryPlanningController extends Controller
                 'total_items' => $items->count(),
                 'total_quantity' => (int) $inventoryValue,
                 'by_category_type' => $byCategoryType,
-                'low_stock_items' => $items->filter(fn($item) => $item->quantity > 0 && $item->quantity <= $item->minimum_stock || $item->status === 'damaged')->count(),
+                'low_stock_items' => $items->filter(fn($item) => $item->quantity <= (($item->minimum_stock ?? 0) * ($categoryPercentages[$item->category] ?? 0)))->count(),
             ],
             'recommended_stock' => $recommendedStock,
             'budget_guidance' => $this->generateBudgetGuidance($items, $forecasts),
@@ -64,7 +71,13 @@ class InventoryPlanningController extends Controller
         $items = InventoryItem::orderBy('category')->orderBy('item_name')->get();
         $forecasts = RevenueForecastSamira::orderBy('forecast_date')->get();
 
-        $lowStockItems = $items->filter(fn($item) => $item->quantity > 0 && $item->quantity <= $item->minimum_stock || $item->status === 'damaged');
+        $categoryPercentages = [
+            'Equipment' => 0.80,
+            'Office Supplies' => 0.60,
+            'Materials' => 0.40,
+        ];
+
+        $lowStockItems = $items->filter(fn($item) => $item->quantity < (($item->minimum_stock ?? 0) * ($categoryPercentages[$item->category] ?? 0)) || $item->status === 'damaged');
 
         $forecastByMonth = [];
         foreach ($forecasts as $f) {
@@ -102,23 +115,18 @@ class InventoryPlanningController extends Controller
 
     private function calculateRecommendedStock($items, $forecasts): array
     {
-        $recommended = [];
-        $peakRevenue = $forecasts->filter(fn($f) => $this->isPeakSeason($f->forecast_date))->sum('predicted_revenue');
-        $offPeakRevenue = $forecasts->filter(fn($f) => $this->isOffPeakSeason($f->forecast_date))->sum('predicted_revenue');
-        $totalRevenue = $peakRevenue + $offPeakRevenue;
+        $categoryPercentages = [
+            'Equipment' => 0.80,
+            'Office Supplies' => 0.60,
+            'Materials' => 0.40,
+        ];
 
-        $seasonMultiplier = $totalRevenue > 0 ? ($peakRevenue / $totalRevenue) : 0.5;
+        $recommended = [];
 
         foreach ($items as $item) {
-            $baseMin = max(5, (int) ($item->quantity * 0.3));
-            $seasonAdjustment = $item->category === 'Equipment' ? 1.5 : ($item->category === 'Materials' ? 1.2 : 1.0);
-            $recommendedMin = (int) ($baseMin * $seasonAdjustment * (1 + $seasonMultiplier));
-            $recommendedMin = max(5, min($recommendedMin, $item->quantity * 3));
-
-            $reorderPoint = (int) ($recommendedMin * 1.2);
-            $needsReorder = $item->quantity <= $reorderPoint;
-
-            $estimatedMonthlyUsage = max(1, (int) ($recommendedMin / 1.5));
+            $percentage = $categoryPercentages[$item->category] ?? 0;
+            $threshold = (float) $item->minimum_stock * $percentage;
+            $needsReorder = $item->quantity < $threshold;
 
             $recommended[] = [
                 'item_id' => $item->id,
@@ -127,9 +135,10 @@ class InventoryPlanningController extends Controller
                 'category_type' => $item->category,
                 'status' => $item->status,
                 'recommended_min' => $item->minimum_stock,
-                'reorder_point' => $reorderPoint,
+                'reorder_point' => (int) $threshold,
                 'needs_reorder' => $needsReorder,
-                'estimated_monthly_usage' => $estimatedMonthlyUsage,
+                'price' => (float) $item->price,
+                'estimated_monthly_usage' => max(1, (int) ($item->minimum_stock / 1.5)),
             ];
         }
 
@@ -143,7 +152,7 @@ class InventoryPlanningController extends Controller
 
         $equipmentTotal = $items->where('category', 'Equipment')->sum('quantity');
         $materialsTotal = $items->where('category', 'Materials')->sum('quantity');
-        $suppliesTotal = $items->where('category', 'Supplies')->sum('quantity');
+        $suppliesTotal = $items->where('category', 'Office Supplies')->sum('quantity');
 
         return [
             'peak_budget_allocation' => [

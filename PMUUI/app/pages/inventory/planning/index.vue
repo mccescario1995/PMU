@@ -46,15 +46,13 @@ const availableYears = computed(() =>
       filteredForecasts.value
         .map((f: any) => new Date(f.forecast_date))
         .filter((d) => !isNaN(d.getTime()))
-        .map((d) => d.getFullYear()),
+        .map((d) => d.getFullYear())
     ),
-  ].sort(),
+  ].sort()
 );
 
 const currency = (v: number) =>
-  new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(
-    v,
-  );
+  new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(v);
 
 const normalizeCategoryType = (type: string): string => {
   return type.toLowerCase().replace(/\s+/g, "_");
@@ -95,18 +93,15 @@ async function saveEdit() {
   if (!editingItem.value) return;
   saving.value = true;
   try {
-    await apiFetch(
-      `/v1/inventory/planning/items/${editForm.id}/minimum-stock`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: editForm.id,
-          minimum_stock: editForm.recommended_min,
-        }),
-        parseJson: true,
-      },
-    );
+    await apiFetch(`/v1/inventory/planning/items/${editForm.id}/minimum-stock`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editForm.id,
+        minimum_stock: editForm.recommended_min,
+      }),
+      parseJson: true,
+    });
     toast.add({ title: "Minimum stock updated", color: "success" });
     showEditModal.value = false;
     planning.value = null;
@@ -153,16 +148,14 @@ onMounted(async () => {
 });
 
 const offPeakRevenue = computed(
-  () => planning.value?.off_peak_season?.total_revenue ?? 0,
+  () => planning.value?.off_peak_season?.total_revenue ?? 0
 );
-const totalItems = computed(
-  () => planning.value?.inventory_summary?.total_items ?? 0,
-);
+const totalItems = computed(() => planning.value?.inventory_summary?.total_items ?? 0);
 const lowStockCount = computed(
-  () => planning.value?.inventory_summary?.low_stock_items ?? 0,
+  () => planning.value?.inventory_summary?.low_stock_items ?? 0
 );
 const totalQuantity = computed(
-  () => planning.value?.inventory_summary?.total_quantity ?? 0,
+  () => planning.value?.inventory_summary?.total_quantity ?? 0
 );
 
 // Forecasts for this model only
@@ -170,7 +163,7 @@ const filteredForecasts = computed(() =>
   (planning.value?.forecasts ?? []).filter((f: any) => {
     const mv = (f.model_version || "").toLowerCase();
     return mv.includes("sarima");
-  }),
+  })
 );
 
 // Forecasts for the selected year (and optionally month)
@@ -180,18 +173,18 @@ const selectedForecasts = computed(() =>
     if (isNaN(d.getTime())) return false;
     if (d.getFullYear() !== selectedYear.value) return false;
     return selectedMonth.value === null || d.getMonth() === selectedMonth.value;
-  }),
+  })
 );
 
 const projectedRevenue = computed(() =>
   selectedForecasts.value.reduce(
     (sum: number, f: any) => sum + Number(f.predicted_revenue ?? 0),
-    0,
-  ),
+    0
+  )
 );
 
 const neededBudget = computed(() => {
-  const items = recommendedStockArray.value;
+  const items = lowStockItemsArray.value;
   if (!items.length) return 0;
   return items.reduce((sum: number, item: any) => {
     const qty =
@@ -210,7 +203,7 @@ const canAffordItem = (item: any): boolean => {
   const neededQty = Math.max(
     0,
     Number(item.minimum_stock ?? item.recommended_min ?? 0) -
-      Number(item.current_quantity ?? item.quantity ?? 0),
+      Number(item.current_quantity ?? item.quantity ?? 0)
   );
   const price = Number(item.price ?? item.unit_price ?? 0);
   const itemCost = neededQty * price;
@@ -246,7 +239,9 @@ const inventoryRecommendation = computed(() => {
     return {
       type: "understocked" as const,
       title: "Understocked Items",
-      message: `${lowStockItems.length} item(s) below minimum. Budget: ${currency(budget)} available.`,
+      message: `${lowStockItems.length} item(s) below minimum. Budget: ${currency(
+        budget
+      )} available.`,
       items,
       bgClass: "bg-amber-50",
       borderClass: "border-amber-200",
@@ -293,9 +288,9 @@ const statusColor: Record<string, string> = {
 
 // Helper functions for computed stock status
 const categoryPercentages: Record<string, number> = {
-  "Equipment": 0.80,
-  "Office Supplies": 0.60,
-  "Materials": 0.40,
+  Equipment: 0.8,
+  "Office Supplies": 0.6,
+  Materials: 0.4,
 };
 
 const computeStockStatus = (item: any): string => {
@@ -340,7 +335,7 @@ const columns = computed(() => {
         return h(
           "UBadge",
           { variant: "subtle", color: getCategoryColor(type) },
-          () => type,
+          () => type
         );
       },
     },
@@ -352,7 +347,7 @@ const columns = computed(() => {
         return h(
           "span",
           { class: qty <= 5 ? "text-warning font-semibold" : "" },
-          () => qty,
+          () => qty
         );
       },
     },
@@ -371,7 +366,7 @@ const columns = computed(() => {
         return h(
           "UBadge",
           { variant: "subtle", color: statusColor[s] || "neutral" },
-          () => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+          () => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
         );
       },
     },
@@ -405,8 +400,7 @@ const columns = computed(() => {
       <div>
         <!-- <h1 class="text-2xl font-bold">Inventory Planning</h1> -->
         <p class="text-slate-500">
-          Inventory and resource planning based on current stock and revenue
-          forecasts.
+          Inventory and resource planning based on current stock and revenue forecasts.
         </p>
       </div>
     </div>
@@ -457,10 +451,7 @@ const columns = computed(() => {
             ></i>
           </div>
           <div class="flex-1 min-w-0">
-            <h3
-              class="font-semibold"
-              :class="inventoryRecommendation.titleClass"
-            >
+            <h3 class="font-semibold" :class="inventoryRecommendation.titleClass">
               {{ inventoryRecommendation.title }}
             </h3>
             <p class="text-sm mt-1" :class="inventoryRecommendation.textClass">
@@ -504,11 +495,7 @@ const columns = computed(() => {
                 v-model="selectedYear"
                 class="border border-gray-300 rounded px-2 py-1 text-sm w-24"
               >
-                <option
-                  v-for="year in availableYears"
-                  :key="year"
-                  :value="year"
-                >
+                <option v-for="year in availableYears" :key="year" :value="year">
                   {{ year }}
                 </option>
               </select>
@@ -627,12 +614,8 @@ const columns = computed(() => {
               {{ category.type.replace(/_/g, " ") }}
             </p>
             <p class="text-2xl font-bold">{{ category.totalItems }} items</p>
-            <p class="text-sm text-slate-500">
-              {{ category.totalQuantity }} total qty
-            </p>
-            <p class="text-sm text-warning">
-              {{ category.lowStockCount }} low stock
-            </p>
+            <p class="text-sm text-slate-500">{{ category.totalQuantity }} total qty</p>
+            <p class="text-sm text-warning">{{ category.lowStockCount }} low stock</p>
           </div>
         </div>
       </UCard>
@@ -665,9 +648,7 @@ const columns = computed(() => {
             </UBadge>
           </div>
         </div>
-        <p v-else class="text-sm text-slate-400">
-          All inventory levels are healthy.
-        </p>
+        <p v-else class="text-sm text-slate-400">All inventory levels are healthy.</p>
       </UCard>
 
       <!-- Forecast Overview -->
@@ -710,9 +691,7 @@ const columns = computed(() => {
       </template>
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton variant="ghost" @click="showEditModal = false"
-            >Close</UButton
-          >
+          <UButton variant="ghost" @click="showEditModal = false">Close</UButton>
           <UButton @click="saveEdit" :loading="saving"> Save </UButton>
         </div>
       </template>
